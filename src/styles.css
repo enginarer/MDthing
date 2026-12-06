@@ -1,0 +1,296 @@
+/* The app chrome uses the same palette as Crepe's "frame" theme, so the
+   title bar (colored by the app on Windows 11), menu bar, title row and
+   formatting bar read as one surface. Keep in sync with titlebar.rs. */
+:root {
+  --chrome-bg: #f7f7f7;        /* crepe surface */
+  --chrome-fg: #1c1c1c;        /* crepe on-surface */
+  --chrome-muted: #6b6b6b;
+  --chrome-hover: #e0e0e0;     /* crepe hover */
+  --chrome-active: #d5d5d5;    /* crepe selected */
+  --chrome-line: color-mix(in srgb, #a8a8a8, transparent 80%);
+  --popup-bg: #ffffff;
+  --popup-shadow: 0 8px 24px rgb(0 0 0 / 0.12), 0 1px 3px rgb(0 0 0 / 0.08);
+  --page-bg: #ffffff;
+  --accent: #3b6fd8;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 14px;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --chrome-bg: #121212;
+    --chrome-fg: #d1d1d1;
+    --chrome-muted: #8f8f8f;
+    --chrome-hover: #232323;
+    --chrome-active: #2f2f2f;
+    --chrome-line: color-mix(in srgb, #757575, transparent 80%);
+    --popup-bg: #1c1c1c;
+    --popup-shadow: 0 8px 24px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(255 255 255 / 0.06);
+    --page-bg: #1a1a1a;
+    --accent: #7aa2f7;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--page-bg);
+  color: var(--chrome-fg);
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ---------- title row: menus · document name · view toggle ---------- */
+
+#appbar {
+  position: relative;
+  z-index: 20; /* menus drop over the formatting bar */
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 8px;
+  background: var(--chrome-bg);
+  user-select: none;
+}
+/* Crepe's formatting bar draws the dividing line below; in source view
+   (no formatting bar) the title row draws it. */
+body.source-mode #appbar { border-bottom: 1px solid var(--chrome-line); }
+
+#appbar .group { display: flex; align-items: center; gap: 2px; }
+#appbar .group:last-child { justify-content: flex-end; }
+
+#appbar button {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  height: 26px;
+  padding: 0 10px;
+  cursor: pointer;
+}
+#appbar button:hover { background: var(--chrome-hover); }
+#appbar button:active, #appbar button.active { background: var(--chrome-active); }
+#appbar button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+#docname {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 50vw;
+}
+
+/* ---------- menus ---------- */
+
+.menu { position: relative; }
+
+#menubar u { text-decoration: none; }
+body.show-mnemonics #menubar u { text-decoration: underline; }
+
+.menu.open > .menu-title,
+#appbar .menu.open > .menu-title:hover { background: var(--chrome-active); }
+
+.menu-list {
+  display: none;
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: 232px;
+  padding: 4px;
+  background: var(--popup-bg);
+  border: 1px solid var(--chrome-line);
+  border-radius: 8px;
+  box-shadow: var(--popup-shadow);
+}
+.menu.open > .menu-list { display: block; }
+
+#appbar .menu-list button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  width: 100%;
+  height: 30px;
+  padding: 0 10px;
+  text-align: left;
+}
+#appbar .menu-list button:focus-visible { outline: none; background: var(--chrome-hover); }
+
+.menu-list kbd {
+  font: inherit;
+  font-size: 12px;
+  color: var(--chrome-muted);
+}
+
+.menu-list hr {
+  margin: 4px 6px;
+  border: 0;
+  border-top: 1px solid var(--chrome-line);
+}
+
+/* ---------- editing area ---------- */
+
+#main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+#editor {
+  flex: 1;
+  overflow: auto;
+  background: var(--crepe-color-background, var(--page-bg));
+}
+#editor[hidden], #source[hidden] { display: none; }
+
+/* Crepe owns the colors inside; just let it fill the pane. */
+#editor .milkdown { min-height: 100%; }
+#editor .milkdown .ProseMirror {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 40px 80px 120px;
+}
+#editor .milkdown-top-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+#source {
+  flex: 1;
+  resize: none;
+  border: 0;
+  outline: none;
+  padding: 32px max(24px, calc((100% - 860px) / 2));
+  background: var(--page-bg);
+  color: var(--chrome-fg);
+  font: 14px/1.6 ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
+  tab-size: 4;
+}
+
+/* ---------- status bar ---------- */
+
+#statusbar {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 3px 12px;
+  font-size: 12px;
+  color: var(--chrome-muted);
+  background: var(--chrome-bg);
+  border-top: 1px solid var(--chrome-line);
+  user-select: none;
+}
+#path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#stats { white-space: nowrap; }
+
+/* ---------- Open URL dialog ---------- */
+
+#urlDialog {
+  width: min(520px, calc(100vw - 48px));
+  padding: 20px 22px 18px;
+  color: var(--chrome-fg);
+  background: var(--popup-bg);
+  border: 1px solid var(--chrome-line);
+  border-radius: 10px;
+  box-shadow: var(--popup-shadow);
+}
+#urlDialog::backdrop { background: rgb(0 0 0 / 0.25); }
+#urlDialog h2 { margin: 0 0 14px; font-size: 16px; }
+#urlDialog label { display: block; margin-bottom: 6px; color: var(--chrome-muted); font-size: 13px; }
+#urlDialog input {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  font: inherit;
+  color: inherit;
+  background: var(--page-bg);
+  border: 1px solid color-mix(in srgb, var(--chrome-fg), transparent 75%);
+  border-radius: 6px;
+  outline: none;
+}
+#urlDialog input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent), transparent 80%); }
+#urlDialog input:disabled { opacity: 0.6; }
+#urlDialog .hint { margin: 8px 0 0; color: var(--chrome-muted); font-size: 12px; }
+#urlError { margin: 10px 0 0; color: #c62828; font-size: 13px; }
+#urlError:empty { display: none; }
+@media (prefers-color-scheme: dark) { #urlError { color: #ff8a80; } }
+
+#urlDialog .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+#urlDialog .actions button {
+  min-width: 84px;
+  height: 30px;
+  padding: 0 14px;
+  font: inherit;
+  color: inherit;
+  background: var(--chrome-bg);
+  border: 1px solid var(--chrome-line);
+  border-radius: 6px;
+  cursor: pointer;
+}
+#urlDialog .actions button:hover { background: var(--chrome-hover); }
+#urlDialog .actions button.primary { color: #fff; background: var(--accent); border-color: transparent; }
+#urlDialog .actions button.primary:hover { filter: brightness(1.08); }
+#urlDialog .actions button:disabled { cursor: default; filter: none; opacity: 0.7; }
+#urlDialog .actions button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-color-scheme: dark) { #urlDialog .actions button.primary { color: #111; } }
+#urlDialog.busy { cursor: progress; }
+
+/* ---------- raw HTML in Markdown (htmlView.ts) ---------- */
+
+.md-html { border-radius: 4px; }
+.md-html-block { display: block; margin: 8px 0; }
+.md-html img { max-width: 100%; vertical-align: middle; }
+.md-html a { color: inherit; }
+.md-html:hover { outline: 1px dashed color-mix(in srgb, var(--chrome-fg), transparent 70%); outline-offset: 2px; }
+.md-html.ProseMirror-selectednode { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Tags that render nothing by themselves (`</p>`, comments): a faint chip. */
+.md-html-tag {
+  padding: 0 4px;
+  font: 12px ui-monospace, "Cascadia Code", Consolas, monospace;
+  color: var(--chrome-muted);
+  background: color-mix(in srgb, var(--chrome-fg), transparent 94%);
+  opacity: 0.7;
+}
+
+.md-html-editing { display: block; }
+.md-html-source {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  font: 13px/1.5 ui-monospace, "Cascadia Code", Consolas, monospace;
+  color: var(--chrome-fg);
+  background: var(--chrome-bg);
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  outline: none;
+  resize: vertical;
+}
+
+/* Paired inline tags (<kbd>…</kbd>): the tags hide unless the cursor is in
+   their paragraph; the text between gets the real element. */
+.md-html-paired { display: none; }
+.md-html-paired-active { opacity: 0.45; }
+kbd.md-html-pair {
+  padding: 1px 5px;
+  font: 0.85em ui-monospace, "Cascadia Code", Consolas, monospace;
+  background: var(--chrome-bg);
+  border: 1px solid color-mix(in srgb, var(--chrome-fg), transparent 75%);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+}

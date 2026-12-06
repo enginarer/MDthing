@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MDthing</title>
+  </head>
+  <body>
+    <header id="appbar">
+      <nav class="group" id="menubar" role="menubar" aria-label="Main menu">
+        <div class="menu">
+          <button class="menu-title" role="menuitem" aria-haspopup="menu" aria-expanded="false" data-key="f"><u>F</u>ile</button>
+          <div class="menu-list" role="menu" aria-label="File">
+            <button role="menuitem" data-cmd="new" data-key="n"><span><u>N</u>ew</span><kbd data-keys="Ctrl+N"></kbd></button>
+            <button role="menuitem" data-cmd="open" data-key="o"><span><u>O</u>pen…</span><kbd data-keys="Ctrl+O"></kbd></button>
+            <button role="menuitem" data-cmd="openUrl" data-key="u"><span>Open <u>U</u>RL…</span><kbd data-keys="Ctrl+Shift+O"></kbd></button>
+            <hr role="separator" />
+            <button role="menuitem" data-cmd="save" data-key="s"><span><u>S</u>ave</span><kbd data-keys="Ctrl+S"></kbd></button>
+            <button role="menuitem" data-cmd="saveAs" data-key="a"><span>Save <u>A</u>s…</span><kbd data-keys="Ctrl+Shift+S"></kbd></button>
+            <hr role="separator" />
+            <button role="menuitem" data-cmd="exit" data-key="x"><span>E<u>x</u>it</span></button>
+          </div>
+        </div>
+        <div class="menu">
+          <button class="menu-title" role="menuitem" aria-haspopup="menu" aria-expanded="false" data-key="h"><u>H</u>elp</button>
+          <div class="menu-list" role="menu" aria-label="Help">
+            <button role="menuitem" data-cmd="about" data-key="a"><span><u>A</u>bout MDthing</span></button>
+          </div>
+        </div>
+      </nav>
+      <div id="docname">Untitled</div>
+      <div class="group">
+        <button data-cmd="toggleSource" id="modeBtn" title="Toggle Markdown source (Ctrl+/)">Source</button>
+      </div>
+    </header>
+    <main id="main">
+      <div id="editor"></div>
+      <textarea id="source" spellcheck="false" hidden></textarea>
+    </main>
+    <dialog id="urlDialog" aria-labelledby="urlTitle">
+      <form>
+        <h2 id="urlTitle">Open URL</h2>
+        <label for="urlInput">Address of a Markdown file</label>
+        <input id="urlInput" type="text" inputmode="url" autocomplete="off" spellcheck="false"
+               placeholder="https://example.com/README.md" />
+        <p class="hint">Links to a file's page on GitHub, GitLab, Bitbucket or Gist work too.</p>
+        <p id="urlError" role="alert"></p>
+        <div class="actions">
+          <button type="button" id="urlCancel">Cancel</button>
+          <button type="submit" id="urlOpen" class="primary">Open</button>
+        </div>
+      </form>
+    </dialog>
+    <footer id="statusbar">
+      <span id="path"></span>
+      <span id="stats"></span>
+    </footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>About MDthing</title>
+    <link rel="stylesheet" href="/src/about.css" />
+  </head>
+  <body>
+    <main>
+      <img src="/icon.svg" alt="" width="72" height="72" />
+      <h1>MDthing</h1>
+      <p class="version">Version <span id="version">…</span></p>
+      <p class="tagline">A lightweight Markdown editor.</p>
+      <dl>
+        <dt>Author</dt>
+        <dd id="author"></dd>
+        <dt>Source</dt>
+        <dd id="repo"></dd>
+      </dl>
+      <button id="close" autofocus>OK</button>
+    </main>
+    <script type="module" src="/src/about.ts"></script>
+  </body>
+</html>
