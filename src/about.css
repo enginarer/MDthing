@@ -49,6 +49,7 @@ dl {
 dt { color: var(--muted); }
 dd { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: text; }
 .muted { color: var(--muted); font-style: italic; }
+.legal { margin-top: 12px; color: var(--muted); font-size: 11px; line-height: 1.4; }
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
 button {

@@ -104,8 +104,15 @@ src-tauri/src/titlebar.rs  Windows 11 title bar color
 src-tauri/tauri.conf.json  app settings, window, file associations, installer
 src-tauri/capabilities/    per-window permissions
 assets/icon.svg         source for the app icon
+LICENSE                 GNU General Public License v3
 ```
 
 ## Author
 
 Engin Arer
+
+## License
+
+Copyright © 2026 Engin Arer
+
+MDthing is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License, version 3, as published by the Free Software Foundation. It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See [LICENSE](LICENSE) for the full text.

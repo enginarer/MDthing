@@ -84,7 +84,7 @@ pub fn show_about<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
     }
     let mut builder = WebviewWindowBuilder::new(app, "about", WebviewUrl::App("about.html".into()))
         .title("About MDthing")
-        .inner_size(380.0, 330.0)
+        .inner_size(380.0, 400.0)
         .resizable(false)
         .minimizable(false)
         .maximizable(false)

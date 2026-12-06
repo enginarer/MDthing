@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "description": "A lightweight, cross-platform Markdown editor",
   "author": "Engin Arer",
+  "license": "GPL-3.0-only",
   "type": "module",
   "scripts": {
     "dev": "vite",

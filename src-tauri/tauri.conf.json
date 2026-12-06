@@ -32,6 +32,7 @@
     "category": "Productivity",
     "publisher": "Engin Arer",
     "copyright": "Copyright © 2026 Engin Arer",
+    "license": "GPL-3.0-only",
     "shortDescription": "A lightweight Markdown editor",
     "longDescription": "MDthing edits Markdown files like rich text documents.",
     "icon": [
