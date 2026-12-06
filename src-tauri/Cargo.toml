@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "A lightweight Markdown editor"
 authors = ["Engin Arer"]
 license = "GPL-3.0-only"
+repository = "https://github.com/enginarer/MDthing"
 edition = "2021"
 
 [lib]

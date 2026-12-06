@@ -5,6 +5,7 @@
   "description": "A lightweight, cross-platform Markdown editor",
   "author": "Engin Arer",
   "license": "GPL-3.0-only",
+  "repository": "github:enginarer/MDthing",
   "type": "module",
   "scripts": {
     "dev": "vite",

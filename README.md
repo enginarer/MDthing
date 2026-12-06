@@ -34,7 +34,7 @@ Use `Cmd` instead of `Ctrl` on macOS.
 
 ## Install
 
-Build the installer for your platform as described below (prebuilt installers will be published on the repository's Releases page). On Windows the installer sets MDthing up for the current user, with no admin prompt, and registers it for `.md`, `.markdown`, `.mdown` and `.mkd` files.
+Build the installer for your platform as described below (prebuilt installers will be published on the [Releases page](https://github.com/enginarer/MDthing/releases)). On Windows the installer sets MDthing up for the current user, with no admin prompt, and registers it for `.md`, `.markdown`, `.mdown` and `.mkd` files.
 
 To make MDthing the **default** app for Markdown files:
 
