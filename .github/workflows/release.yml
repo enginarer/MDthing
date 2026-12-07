@@ -1,0 +1,96 @@
+# Builds MDthing's installers for Windows, macOS and Linux and attaches them
+# to a draft GitHub release. Nothing is public until the draft is published.
+#
+# Run it from the Actions tab ("Release" → "Run workflow"), or by pushing a
+# tag such as v0.1.0. The version comes from src-tauri/tauri.conf.json.
+
+name: Release
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows (x64)
+            os: windows-latest
+            args: ""
+          - name: macOS (Apple Silicon)
+            os: macos-latest
+            target: aarch64-apple-darwin
+            args: --target aarch64-apple-darwin
+          - name: macOS (Intel)
+            os: macos-latest
+            target: x86_64-apple-darwin
+            args: --target x86_64-apple-darwin
+          - name: Linux (x64)
+            # The oldest supported Ubuntu, so the AppImage runs on older distros too.
+            os: ubuntu-22.04
+            args: ""
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+          key: ${{ matrix.target }}
+
+      - run: npm ci
+
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v__VERSION__
+          releaseName: MDthing v__VERSION__
+          releaseDraft: true
+          prerelease: false
+          args: ${{ matrix.args }}
+          releaseBody: |
+            ## Downloads
+
+            | System | File |
+            | --- | --- |
+            | Windows | `MDthing_<version>_x64-setup.exe` (recommended, no admin rights needed) or `MDthing_<version>_x64_en-US.msi` |
+            | macOS, Apple Silicon (M1 and later) | `MDthing_<version>_aarch64.dmg` |
+            | macOS, Intel | `MDthing_<version>_x64.dmg` |
+            | Linux, Debian and Ubuntu | `MDthing_<version>_amd64.deb` |
+            | Linux, Fedora and openSUSE | `MDthing-<version>-1.x86_64.rpm` |
+            | Linux, any distribution | `MDthing_<version>_amd64.AppImage` |
+
+            ## First launch
+
+            These builds aren't code-signed yet, so your system may warn you the first time:
+
+            - **Windows:** if SmartScreen says "Windows protected your PC", click **More info → Run anyway**.
+            - **macOS:** open the `.dmg` and drag MDthing to Applications. The first time, right-click (Control-click) MDthing → **Open**, then **Open** again. If macOS says the app is damaged, run `xattr -cr /Applications/MDthing.app` in Terminal.
+            - **Linux AppImage:** make it executable (`chmod +x`) and run it.
