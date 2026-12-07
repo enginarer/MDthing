@@ -71,11 +71,6 @@ npm run tauri build
 
 Installers are written to `src-tauri/target/release/bundle/`: `.msi` and `.exe` on Windows, `.dmg` and `.app` on macOS, `.deb`, `.rpm` and `.AppImage` on Linux.
 
-## Configuration
-
-- **About window:** the author name and repository link shown in Help → About MDthing are in [`src/appInfo.ts`](src/appInfo.ts). The version comes from [`src-tauri/tauri.conf.json`](src-tauri/tauri.conf.json). The About window may only open `https://github.com/` links; change that in [`src-tauri/capabilities/about.json`](src-tauri/capabilities/about.json) if the repository moves.
-- **App icon:** edit [`assets/icon.svg`](assets/icon.svg), then regenerate the platform icons with `npx tauri icon assets/icon.svg -o src-tauri/icons`.
-- **Toolbar colors:** the app chrome uses the palette of Crepe's "frame" theme ([`src/styles.css`](src/styles.css)). The Windows title bar color in [`src-tauri/src/titlebar.rs`](src-tauri/src/titlebar.rs) must match it.
 
 ## Security
 
@@ -107,9 +102,6 @@ assets/icon.svg         source for the app icon
 LICENSE                 GNU General Public License v3
 ```
 
-## Author
-
-Engin Arer
 
 ## License
 
