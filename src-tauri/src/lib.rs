@@ -60,6 +60,20 @@ fn absolute(p: PathBuf) -> String {
     std::path::absolute(&p).unwrap_or(p).to_string_lossy().into_owned()
 }
 
+/// File > Open Recent changed: rebuild it in the macOS menu bar. (Windows
+/// and Linux draw the menu in the page.) Async, so menu changes aren't made
+/// from inside a call the main thread is waiting on.
+#[tauri::command]
+async fn set_recent_menu(app: tauri::AppHandle, items: Vec<menu::RecentItem>) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    return menu::set_recent(&app, items).map_err(|e| e.to_string());
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = (app, items);
+        Ok(())
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let initial = std::env::args_os()
@@ -91,7 +105,8 @@ pub fn run() {
             write_text_file,
             take_pending_file,
             show_about,
-            fetch_url
+            fetch_url,
+            set_recent_menu
         ])
         .build(tauri::generate_context!())
         .expect("error while running MDthing")

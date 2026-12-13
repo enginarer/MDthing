@@ -4,15 +4,48 @@
 use tauri::{AppHandle, Manager, Runtime, WebviewUrl, WebviewWindowBuilder};
 
 #[cfg(target_os = "macos")]
-pub use macos::{build, handle_event};
+pub use macos::{build, handle_event, set_recent};
+
+/// An entry for File > Open Recent, as the page lists it.
+#[derive(serde::Deserialize)]
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub struct RecentItem {
+    pub id: String,
+    pub label: String,
+}
 
 #[cfg(target_os = "macos")]
 mod macos {
-    use tauri::menu::{Menu, MenuEvent, MenuItemBuilder, SubmenuBuilder};
+    use super::RecentItem;
+    use tauri::menu::{Menu, MenuEvent, MenuItemBuilder, PredefinedMenuItem, Submenu, SubmenuBuilder};
     use tauri::{AppHandle, Emitter, Manager, Runtime};
 
     /// Menu items the editor page handles; their ids are sent to it as-is.
-    const PAGE_COMMANDS: &[&str] = &["new", "open", "openUrl", "save", "saveAs"];
+    const PAGE_COMMANDS: &[&str] = &["new", "open", "openUrl", "save", "saveAs", "clearRecent"];
+
+    /// File > Open Recent, refilled whenever the page's list changes.
+    struct RecentMenu<R: Runtime>(Submenu<R>);
+
+    /// Replace the Open Recent items.
+    pub fn set_recent<R: Runtime>(app: &AppHandle<R>, items: Vec<RecentItem>) -> tauri::Result<()> {
+        let Some(menu) = app.try_state::<RecentMenu<R>>() else {
+            return Ok(());
+        };
+        while menu.0.remove_at(0)?.is_some() {}
+        fill_recent(app, &menu.0, &items)
+    }
+
+    fn fill_recent<R: Runtime>(app: &AppHandle<R>, menu: &Submenu<R>, items: &[RecentItem]) -> tauri::Result<()> {
+        if items.is_empty() {
+            let none = MenuItemBuilder::new("No Recent Files").id("recent-none").enabled(false).build(app)?;
+            return menu.append(&none);
+        }
+        for item in items {
+            menu.append(&MenuItemBuilder::new(&item.label).id(&item.id).build(app)?)?;
+        }
+        menu.append(&PredefinedMenuItem::separator(app)?)?;
+        menu.append(&MenuItemBuilder::new("Clear Menu").id("clearRecent").build(app)?)
+    }
 
     pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         let item = |id: &str, text: &str, accel: &str| {
@@ -32,10 +65,14 @@ mod macos {
             .separator()
             .item(&quit)
             .build()?;
+        let recent = SubmenuBuilder::new(app, "Open Recent").build()?;
+        fill_recent(app, &recent, &[])?;
+        app.manage(RecentMenu(recent.clone()));
         let file = SubmenuBuilder::new(app, "File")
             .item(&item("new", "New", "Cmd+N")?)
             .item(&item("open", "Open…", "Cmd+O")?)
             .item(&item("openUrl", "Open URL…", "Cmd+Shift+O")?)
+            .item(&recent)
             .separator()
             .item(&item("save", "Save", "Cmd+S")?)
             .item(&item("saveAs", "Save As…", "Cmd+Shift+S")?)
@@ -68,7 +105,7 @@ mod macos {
                     let _ = main.close();
                 }
             }
-            _ if PAGE_COMMANDS.contains(&id) => {
+            _ if PAGE_COMMANDS.contains(&id) || id.starts_with("recent:") => {
                 let _ = app.emit_to("main", "menu", id);
             }
             _ => {}

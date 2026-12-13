@@ -138,6 +138,28 @@ body.show-mnemonics #menubar u { text-decoration: underline; }
   border-top: 1px solid var(--chrome-line);
 }
 
+/* A submenu (File > Open Recent) opens beside its item. */
+.submenu { position: relative; }
+.submenu > .menu-list {
+  top: -5px;
+  left: calc(100% + 4px);
+  min-width: 260px;
+  max-width: min(480px, calc(100vw - 280px));
+}
+.submenu.open > .menu-list { display: block; }
+#appbar .submenu.open > button { background: var(--chrome-hover); }
+.menu-list .arrow { color: var(--chrome-muted); font-size: 16px; line-height: 1; }
+#appbar .menu-list button:disabled { color: var(--chrome-muted); cursor: default; background: transparent; }
+
+.recent-name,
+.recent-where {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.recent-name { flex: none; max-width: 60%; }
+.recent-where { min-width: 0; font-size: 12px; color: var(--chrome-muted); }
+
 /* ---------- editing area ---------- */
 
 #main {

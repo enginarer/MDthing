@@ -14,6 +14,10 @@
             <button role="menuitem" data-cmd="new" data-key="n"><span><u>N</u>ew</span><kbd data-keys="Ctrl+N"></kbd></button>
             <button role="menuitem" data-cmd="open" data-key="o"><span><u>O</u>pen…</span><kbd data-keys="Ctrl+O"></kbd></button>
             <button role="menuitem" data-cmd="openUrl" data-key="u"><span>Open <u>U</u>RL…</span><kbd data-keys="Ctrl+Shift+O"></kbd></button>
+            <div class="submenu">
+              <button role="menuitem" aria-haspopup="menu" aria-expanded="false" data-sub="recent" data-key="r"><span>Open <u>R</u>ecent</span><span class="arrow" aria-hidden="true">›</span></button>
+              <div class="menu-list" id="recentList" role="menu" aria-label="Open Recent"></div>
+            </div>
             <hr role="separator" />
             <button role="menuitem" data-cmd="save" data-key="s"><span><u>S</u>ave</span><kbd data-keys="Ctrl+S"></kbd></button>
             <button role="menuitem" data-cmd="saveAs" data-key="a"><span>Save <u>A</u>s…</span><kbd data-keys="Ctrl+Shift+S"></kbd></button>

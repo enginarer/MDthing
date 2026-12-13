@@ -6,6 +6,7 @@ import "./styles.css";
 import * as host from "./host";
 import { htmlTagPairs, htmlView } from "./htmlView";
 import { setupMenubar } from "./menubar";
+import * as recent from "./recent";
 import { askForUrl } from "./urlDialog";
 
 // Dark theme: Crepe's dark palette, applied only when the OS asks for it.
@@ -163,7 +164,10 @@ async function openDocument(path?: string) {
   if (!(await confirmDiscard())) return;
   try {
     const file = path ? { path, text: await host.readFile(path) } : await host.pickAndRead();
-    if (file) await loadDocument(file.text, file.path);
+    if (file) {
+      await loadDocument(file.text, file.path);
+      remember(file.path);
+    }
   } catch (e) {
     await host.alert(`Couldn't open the file.\n\n${e}`);
   }
@@ -175,7 +179,39 @@ async function openUrl() {
     const doc = await host.fetchUrl(url);
     if (signal.aborted) return;
     await loadDocument(doc.text, null, doc.url);
+    remember(doc.url);
   });
+}
+
+/** File > Open Recent. */
+async function openRecent(entry: string) {
+  if (!(await confirmDiscard())) return;
+  try {
+    if (recent.isUrl(entry)) {
+      const doc = await host.fetchUrl(entry);
+      await loadDocument(doc.text, null, doc.url);
+      remember(doc.url);
+    } else {
+      const text = await host.readFile(entry);
+      await loadDocument(text, entry);
+      remember(entry);
+    }
+  } catch (e) {
+    // A file that's gone (OS error 2 or 3: file or folder not found) leaves the list.
+    if (!recent.isUrl(entry) && /os error [23]\b/i.test(String(e))) {
+      recent.removeRecent(entry);
+      await host.alert(
+        `"${recent.describe(entry).name}" can't be found. It may have been moved, renamed or deleted, so it was removed from Open Recent.\n\n${entry}`,
+      );
+    } else {
+      await host.alert(`Couldn't open "${recent.describe(entry).name}".\n\n${e}`);
+    }
+  }
+}
+
+/** Add a document to Open Recent. (In a browser, "paths" are only file names.) */
+function remember(entry: string) {
+  if (host.isNative || recent.isUrl(entry)) recent.addRecent(entry);
 }
 
 async function save(as = false): Promise<boolean> {
@@ -188,6 +224,7 @@ async function save(as = false): Promise<boolean> {
       if (!path) return false;
     }
     await host.writeFile(path, md);
+    remember(path);
     state.path = path;
     state.url = null;
     state.baseline = md;
@@ -234,6 +271,7 @@ const commands: Record<string, () => unknown> = {
   toggleSource,
   about: host.showAbout,
   exit: host.closeWindow,
+  clearRecent: recent.clearRecent,
 };
 
 // On macOS a shortcut can arrive twice, from the native menu's accelerator
@@ -245,8 +283,69 @@ function run(cmd: string) {
   const now = performance.now();
   if (cmd === lastRun.cmd && now - lastRun.at < 400) return;
   lastRun = { cmd, at: now };
+  if (cmd.startsWith("recent:")) {
+    const entry = recent.getRecent()[Number(cmd.slice(7))];
+    if (entry) openRecent(entry);
+    return;
+  }
   commands[cmd]?.();
 }
+
+// ---------- File > Open Recent ----------
+
+const recentList = $("recentList");
+
+/** Menu labels: the file name, plus its folder or site where names repeat. */
+function recentLabels(list: string[]) {
+  const described = list.map(recent.describe);
+  return described.map(({ name, where }) =>
+    described.filter((d) => d.name === name).length > 1 && where ? `${name} — ${where}` : name,
+  );
+}
+
+function renderRecentMenu() {
+  const list = recent.getRecent();
+  // macOS: the system menu bar.
+  const labels = recentLabels(list);
+  host.setRecentMenu(list.map((_, i) => ({ id: `recent:${i}`, label: labels[i] }))).catch(() => {});
+  // Windows and Linux: the page's own menu bar.
+  recentList.replaceChildren();
+  const button = (cmd: string, key: string) => {
+    const b = document.createElement("button");
+    b.setAttribute("role", "menuitem");
+    b.tabIndex = -1;
+    b.dataset.cmd = cmd;
+    b.dataset.key = key;
+    recentList.append(b);
+    return b;
+  };
+  if (!list.length) {
+    const none = button("", "");
+    none.disabled = true;
+    none.textContent = "No recent files";
+    return;
+  }
+  list.forEach((entry, i) => {
+    const { name, where } = recent.describe(entry);
+    const b = button(`recent:${i}`, String(i + 1));
+    b.title = entry;
+    const label = document.createElement("span");
+    label.className = "recent-name";
+    const num = document.createElement("u");
+    num.textContent = String(i + 1);
+    label.append(num, " ", name);
+    const place = document.createElement("span");
+    place.className = "recent-where";
+    place.textContent = where;
+    b.append(label, place);
+  });
+  recentList.append(Object.assign(document.createElement("hr"), { role: "separator" }));
+  const clear = button("clearRecent", "c");
+  clear.innerHTML = "<span><u>C</u>lear Recently Opened</span>";
+}
+
+recent.onRecentChanged(renderRecentMenu);
+renderRecentMenu();
 
 modeBtn.addEventListener("click", () => run("toggleSource"));
 

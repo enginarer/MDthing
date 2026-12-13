@@ -8,6 +8,8 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import * as dialog from "@tauri-apps/plugin-dialog";
 
 const native = isTauri();
+/** Running as the desktop app (not in a plain browser). */
+export const isNative = native;
 export const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 /** macOS gets the system menu bar; elsewhere the page draws its own. */
 export const usesNativeMenu = native && isMac;
@@ -125,4 +127,9 @@ export function onCloseRequested(canClose: () => Promise<boolean>) {
   getCurrentWindow().onCloseRequested(async (e) => {
     if (!(await canClose())) e.preventDefault();
   });
+}
+
+/** macOS: fill File > Open Recent in the system menu bar. */
+export async function setRecentMenu(items: { id: string; label: string }[]): Promise<void> {
+  if (usesNativeMenu) await invoke("set_recent_menu", { items });
 }

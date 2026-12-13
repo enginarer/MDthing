@@ -1,17 +1,30 @@
 // The in-window menu bar (Windows/Linux). Behaves like a native one:
 // click or Alt+letter to open, hover to switch menus, arrow keys to move,
 // a letter to pick, Esc to close, and Alt alone to focus the bar.
+// A menu item can open a submenu (File > Open Recent), whose items may change
+// while the app runs, so item events are handled on the bar as a whole.
 
 type RunCommand = (cmd: string) => void;
 
+const ITEM = ".menu-list [role=menuitem]";
+
 export function setupMenubar(bar: HTMLElement, run: RunCommand, isMac: boolean) {
-  const menus = [...bar.querySelectorAll<HTMLElement>(".menu")];
-  const titleOf = (m: HTMLElement) => m.querySelector<HTMLButtonElement>(".menu-title")!;
-  const itemsOf = (m: HTMLElement) =>
-    [...m.querySelectorAll<HTMLButtonElement>(".menu-list [role=menuitem]")];
+  const menus = [...bar.querySelectorAll<HTMLElement>(":scope > .menu")];
+  const titleOf = (m: HTMLElement) => m.querySelector<HTMLButtonElement>(":scope > .menu-title")!;
+  const listOf = (m: HTMLElement) => m.querySelector<HTMLElement>(":scope > .menu-list")!;
+  /** The items of one menu list (not of its submenus) that can be chosen. */
+  const itemsIn = (list: HTMLElement) =>
+    [
+      ...list.querySelectorAll<HTMLButtonElement>(
+        ":scope > [role=menuitem], :scope > .submenu > [role=menuitem]",
+      ),
+    ].filter((b) => !b.disabled);
   const keyOf = (el: HTMLElement) => el.dataset.key ?? "";
+  const triggerOf = (sub: HTMLElement) => sub.querySelector<HTMLButtonElement>(":scope > [role=menuitem]")!;
 
   let open: HTMLElement | null = null;
+  /** The open submenu (a `.submenu` element), if any. */
+  let openSub: HTMLElement | null = null;
   /** Where focus was before the keyboard took it into the menu bar. */
   let returnFocus: HTMLElement | null = null;
 
@@ -21,6 +34,7 @@ export function setupMenubar(bar: HTMLElement, run: RunCommand, isMac: boolean) 
       ? keys.replace("Ctrl+", "⌘").replace("Shift+", "⇧").replace(/^(⌘)(⇧)/, "$2$1")
       : keys;
   });
+  bar.querySelectorAll<HTMLButtonElement>(ITEM).forEach((item) => (item.tabIndex = -1));
 
   const showMnemonics = (on: boolean) => document.body.classList.toggle("show-mnemonics", on);
 
@@ -30,7 +44,25 @@ export function setupMenubar(bar: HTMLElement, run: RunCommand, isMac: boolean) 
     }
   }
 
+  function openSubmenu(sub: HTMLElement, focusFirst: boolean) {
+    if (openSub !== sub) closeSubmenu();
+    openSub = sub;
+    sub.classList.add("open");
+    triggerOf(sub).setAttribute("aria-expanded", "true");
+    if (focusFirst) (itemsIn(listOf(sub))[0] ?? triggerOf(sub)).focus();
+  }
+
+  function closeSubmenu(focusTrigger = false) {
+    if (!openSub) return;
+    const trigger = triggerOf(openSub);
+    openSub.classList.remove("open");
+    trigger.setAttribute("aria-expanded", "false");
+    openSub = null;
+    if (focusTrigger) trigger.focus();
+  }
+
   function collapse() {
+    closeSubmenu();
     if (!open) return;
     open.classList.remove("open");
     titleOf(open).setAttribute("aria-expanded", "false");
@@ -42,7 +74,7 @@ export function setupMenubar(bar: HTMLElement, run: RunCommand, isMac: boolean) 
     open = menu;
     menu.classList.add("open");
     titleOf(menu).setAttribute("aria-expanded", "true");
-    if (focus === "first") itemsOf(menu)[0]?.focus();
+    if (focus === "first") itemsIn(listOf(menu))[0]?.focus();
     else if (focus === "title") titleOf(menu).focus();
   }
 
@@ -53,7 +85,12 @@ export function setupMenubar(bar: HTMLElement, run: RunCommand, isMac: boolean) 
     if (restoreFocus || !bar.contains(document.activeElement)) returnFocus = null;
   }
 
-  function choose(item: HTMLButtonElement) {
+  function choose(item: HTMLButtonElement, byKeyboard: boolean) {
+    if (item.disabled) return;
+    if (item.dataset.sub) {
+      openSubmenu(item.parentElement!, byKeyboard);
+      return;
+    }
     closeMenu(true);
     run(item.dataset.cmd!);
   }
@@ -67,14 +104,26 @@ export function setupMenubar(bar: HTMLElement, run: RunCommand, isMac: boolean) 
     title.addEventListener("mouseenter", () => {
       if (open && open !== menu) openMenu(menu);
     });
-    for (const item of itemsOf(menu)) {
-      item.tabIndex = -1;
-      item.addEventListener("click", () => choose(item));
-      item.addEventListener("mouseenter", () => {
-        if (bar.contains(document.activeElement)) item.focus();
-      });
-    }
   }
+
+  const itemAt = (target: EventTarget | null) =>
+    target instanceof Element ? target.closest<HTMLButtonElement>(ITEM) : null;
+
+  bar.addEventListener("click", (e) => {
+    const item = itemAt(e.target);
+    if (item) choose(item, false);
+  });
+
+  bar.addEventListener("mouseover", (e) => {
+    const item = itemAt(e.target);
+    if (!item) return;
+    // Pointing at a submenu's item opens it; pointing elsewhere in the
+    // parent menu closes it.
+    const sub = item.closest<HTMLElement>(".submenu");
+    if (item.dataset.sub) openSubmenu(sub!, false);
+    else if (!sub) closeSubmenu();
+    if (bar.contains(document.activeElement) && !item.disabled) item.focus();
+  });
 
   document.addEventListener("mousedown", (e) => {
     if (!bar.contains(e.target as Node)) closeMenu(false);
@@ -108,10 +157,13 @@ export function setupMenubar(bar: HTMLElement, run: RunCommand, isMac: boolean) 
       const focused = document.activeElement as HTMLButtonElement;
       const inBar = bar.contains(focused);
       if (!inBar && !open) return;
+      if (!inBar) rememberFocus();
       const menu = inBar ? menus.find((m) => m.contains(focused))! : open!;
       const menuIdx = menus.indexOf(menu);
-      const items = itemsOf(menu);
+      const inSub = !!openSub && listOf(openSub).contains(focused);
+      const items = itemsIn(inSub ? listOf(openSub!) : listOf(menu));
       const onTitle = focused === titleOf(menu);
+      const onTrigger = !inSub && !!focused.dataset?.sub;
       const sibling = (step: number) => menus[(menuIdx + step + menus.length) % menus.length];
       const moveItem = (step: number) => {
         const i = items.indexOf(focused);
@@ -122,18 +174,22 @@ export function setupMenubar(bar: HTMLElement, run: RunCommand, isMac: boolean) 
       let handled = true;
       switch (e.key) {
         case "Escape":
-          closeMenu(true);
+          if (inSub) closeSubmenu(true);
+          else closeMenu(true);
           break;
         case "Tab":
           closeMenu(true);
           break;
         case "ArrowLeft":
-        case "ArrowRight": {
-          const next = sibling(e.key === "ArrowLeft" ? -1 : 1);
-          if (open) openMenu(next, "first");
-          else titleOf(next).focus();
+          if (inSub) closeSubmenu(true);
+          else if (open) openMenu(sibling(-1), "first");
+          else titleOf(sibling(-1)).focus();
           break;
-        }
+        case "ArrowRight":
+          if (onTrigger) openSubmenu(focused.parentElement!, true);
+          else if (open) openMenu(sibling(1), "first");
+          else titleOf(sibling(1)).focus();
+          break;
         case "ArrowDown":
           if (!open) openMenu(menu);
           if (onTitle) items[0]?.focus();
@@ -153,16 +209,19 @@ export function setupMenubar(bar: HTMLElement, run: RunCommand, isMac: boolean) 
         case "Enter":
         case " ":
           if (onTitle) openMenu(menu, "first");
-          else choose(focused);
+          else choose(focused, true);
           break;
         default: {
           const letter = e.key.length === 1 ? e.key.toLowerCase() : "";
-          const target = open
-            ? items.find((it) => keyOf(it) === letter)
-            : menus.find((m) => keyOf(titleOf(m)) === letter);
-          if (target instanceof HTMLButtonElement && open) choose(target);
-          else if (target) openMenu(target as HTMLElement, "first");
-          else handled = false;
+          if (open) {
+            const item = letter ? items.find((it) => keyOf(it) === letter) : undefined;
+            if (item) choose(item, true);
+            else handled = false;
+          } else {
+            const target = letter ? menus.find((m) => keyOf(titleOf(m)) === letter) : undefined;
+            if (target) openMenu(target, "first");
+            else handled = false;
+          }
         }
       }
       if (handled) {

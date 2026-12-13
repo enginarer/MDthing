@@ -11,8 +11,9 @@ MDthing is built on [Tauri 2](https://tauri.app), which uses the operating syste
 - **HTML in Markdown renders** like it does on GitHub: centered logos and badges, `<img width>`, `<picture>`, `<details>`, and inline tags such as `<kbd>`, `<sub>`, `<sup>` and `<b>`. It's sanitized, so documents from the web can't run scripts. Double-click any HTML to edit its source; it's saved exactly as written.
 - **Opens `.md` files** from the file manager (double-click or "Open with"), by drag and drop onto the window, or with `Ctrl+O`.
 - **Open URL** (`Ctrl+Shift+O`) for Markdown hosted online. Links to a file's page on GitHub, GitLab, Bitbucket or Gist open the raw file automatically, and relative images load from the same site. **Save** keeps a local copy.
+- **Open Recent** lists the last five documents you opened or saved, files and web addresses alike, so you can get back to them in one click.
 - **Images** with relative paths display from the document's folder (or website).
-- **Menus:** File (New, Open, Open URL, Save, Save As, Exit) and Help (About MDthing). On Windows and Linux the menu bar is drawn in the app's own colors and works like a native one (`Alt+F`, `Alt+H`, arrow keys, `Esc`); on macOS it's the system menu bar.
+- **Menus:** File (New, Open, Open URL, Open Recent, Save, Save As, Exit) and Help (About MDthing). On Windows and Linux the menu bar is drawn in the app's own colors and works like a native one (`Alt+F`, `Alt+H`, arrow keys, `Esc`); on macOS it's the system menu bar.
 - **One seamless top bar:** the title row and formatting toolbar share one surface, and on Windows 11 the window's title bar is colored to match, in light and dark mode.
 - **Safe saving:** files are written to a temporary file and then swapped in, so a failed save can't damage the original. MDthing asks before discarding unsaved changes.
 - **Light and dark** themes that follow the OS.
@@ -87,6 +88,7 @@ src/main.ts             editor, document state and commands
 src/host.ts             OS integration (files, dialogs, window, downloads), with browser fallbacks
 src/menubar.ts          the in-window menu bar (Windows and Linux)
 src/urlDialog.ts        the Open URL dialog and raw-link conversion
+src/recent.ts           the Open Recent list
 src/htmlView.ts         rendering, sanitizing and editing HTML inside Markdown
 src/styles.css          app styling
 src/appInfo.ts          author and repository link for the About window
@@ -101,7 +103,6 @@ src-tauri/capabilities/    per-window permissions
 assets/icon.svg         source for the app icon
 LICENSE                 GNU General Public License v3
 ```
-
 
 ## License
 
