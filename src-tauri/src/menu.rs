@@ -21,7 +21,7 @@ mod macos {
     use tauri::{AppHandle, Emitter, Manager, Runtime};
 
     /// Menu items the editor page handles; their ids are sent to it as-is.
-    const PAGE_COMMANDS: &[&str] = &["new", "open", "openUrl", "save", "saveAs", "clearRecent"];
+    const PAGE_COMMANDS: &[&str] = &["new", "open", "openUrl", "save", "saveAs", "exportPdf", "clearRecent"];
 
     /// File > Open Recent, refilled whenever the page's list changes.
     struct RecentMenu<R: Runtime>(Submenu<R>);
@@ -76,6 +76,8 @@ mod macos {
             .separator()
             .item(&item("save", "Save", "Cmd+S")?)
             .item(&item("saveAs", "Save As…", "Cmd+Shift+S")?)
+            .separator()
+            .item(&item("exportPdf", "Export as PDF…", "Cmd+Shift+E")?)
             .build()?;
         // Without an Edit menu the clipboard shortcuts don't work on macOS.
         let edit = SubmenuBuilder::new(app, "Edit")

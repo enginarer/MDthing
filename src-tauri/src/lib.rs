@@ -1,6 +1,8 @@
 mod fetch;
 mod menu;
 #[cfg(windows)]
+mod pdf;
+#[cfg(windows)]
 mod titlebar;
 
 use std::path::{Path, PathBuf};
@@ -60,6 +62,19 @@ fn absolute(p: PathBuf) -> String {
     std::path::absolute(&p).unwrap_or(p).to_string_lossy().into_owned()
 }
 
+/// File > Export as PDF (Windows): write the page to `path` as a PDF, on
+/// US Letter or A4 paper. Other systems use the print dialog instead.
+#[tauri::command]
+async fn export_pdf(window: tauri::WebviewWindow, path: String, letter: bool) -> Result<(), String> {
+    #[cfg(windows)]
+    return pdf::export(window, path, letter).await;
+    #[cfg(not(windows))]
+    {
+        let _ = (window, path, letter);
+        Err("Use the print dialog's Save as PDF.".into())
+    }
+}
+
 /// File > Open Recent changed: rebuild it in the macOS menu bar. (Windows
 /// and Linux draw the menu in the page.) Async, so menu changes aren't made
 /// from inside a call the main thread is waiting on.
@@ -106,7 +121,8 @@ pub fn run() {
             take_pending_file,
             show_about,
             fetch_url,
-            set_recent_menu
+            set_recent_menu,
+            export_pdf
         ])
         .build(tauri::generate_context!())
         .expect("error while running MDthing")

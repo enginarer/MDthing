@@ -129,6 +129,28 @@ export function onCloseRequested(canClose: () => Promise<boolean>) {
   });
 }
 
+/** Windows writes PDFs itself; elsewhere the system print dialog saves them. */
+export const exportsPdfDirectly = native && /Windows/i.test(navigator.userAgent);
+
+export async function pickPdfPath(suggested: string): Promise<string | null> {
+  return dialog.save({ defaultPath: suggested, filters: [{ name: "PDF document", extensions: ["pdf"] }] });
+}
+
+/** Where US Letter paper is the norm; everywhere else gets A4. */
+const LETTER_REGIONS = ["US", "CA", "MX", "PH", "CL", "CO", "VE", "GT", "CR", "PR"];
+
+/**
+ * Print the page as a PDF. On Windows it's written straight to `path`;
+ * elsewhere the print dialog opens, where "Save as PDF" makes the file.
+ */
+export async function exportPdf(path: string | null): Promise<void> {
+  if (exportsPdfDirectly && path) {
+    const region = (navigator.language.split("-")[1] ?? "").toUpperCase();
+    return invoke("export_pdf", { path, letter: LETTER_REGIONS.includes(region) });
+  }
+  window.print();
+}
+
 /** macOS: fill File > Open Recent in the system menu bar. */
 export async function setRecentMenu(items: { id: string; label: string }[]): Promise<void> {
   if (usesNativeMenu) await invoke("set_recent_menu", { items });

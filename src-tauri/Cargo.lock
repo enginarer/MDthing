@@ -2013,7 +2013,7 @@ dependencies = [
 
 [[package]]
 name = "mdthing"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "rustls",
  "serde",
@@ -2022,6 +2022,8 @@ dependencies = [
  "tauri-plugin-dialog",
  "tauri-plugin-opener",
  "ureq",
+ "webview2-com",
+ "windows",
  "windows-sys 0.61.2",
 ]
 

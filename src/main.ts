@@ -9,9 +9,10 @@ import { setupMenubar } from "./menubar";
 import * as recent from "./recent";
 import { askForUrl } from "./urlDialog";
 
-// Dark theme: Crepe's dark palette, applied only when the OS asks for it.
+// Dark theme: Crepe's dark palette, applied only when the OS asks for it,
+// and never in print, so exported PDFs are always light.
 const darkStyle = document.createElement("style");
-darkStyle.textContent = `@media (prefers-color-scheme: dark) { ${darkTheme} }`;
+darkStyle.textContent = `@media screen and (prefers-color-scheme: dark) { ${darkTheme} }`;
 document.head.appendChild(darkStyle);
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -237,6 +238,63 @@ async function save(as = false): Promise<boolean> {
   }
 }
 
+/** File > Export as PDF: the document as it looks, without the app around it. */
+async function exportPdf() {
+  if (state.mode === "source") await toggleSource();
+  const base = fileName().replace(/\.(md|markdown|mdown|mkd|mdx|txt)$/i, "") || "Untitled";
+  let path: string | null = null;
+  if (host.exportsPdfDirectly) {
+    // Next to the document, with the same name, unless it hasn't been saved.
+    const suggested = state.path ? state.path.replace(/\.[^.\\/]*$/, "") + ".pdf" : base + ".pdf";
+    path = await host.pickPdfPath(suggested);
+    if (!path) return;
+  }
+  const title = document.title;
+  document.title = base; // the PDF's title, and the print dialog's file name
+  (document.activeElement as HTMLElement | null)?.blur();
+  const busy = Object.assign(document.createElement("div"), { id: "busy", textContent: "Preparing PDF…" });
+  document.body.append(busy);
+  try {
+    await drawAllBlocks();
+    await host.exportPdf(path);
+    if (path) flash(`Exported ${path}`);
+  } catch (e) {
+    await host.alert(`Couldn't export the PDF.\n\n${e}`);
+  } finally {
+    busy.remove();
+    document.title = title;
+  }
+}
+
+/**
+ * Crepe draws code and math blocks only when they're near the screen, and
+ * shows plain placeholders for the rest. To print them all, shrink the
+ * document until it fits the window, wait for the blocks to be drawn, and
+ * put it back. (They're only undrawn 5 seconds after leaving the screen.)
+ */
+async function drawAllBlocks() {
+  const pending = () => editorEl.querySelector(".milkdown-code-block-placeholder");
+  const doc = editorEl.querySelector<HTMLElement>(".milkdown");
+  if (!doc || !pending()) return;
+  const scroll = editorEl.scrollTop;
+  editorEl.scrollTop = 0;
+  doc.style.zoom = String(Math.min(1, editorEl.clientHeight / doc.scrollHeight / 1.1));
+  // A block that fails to draw stays a placeholder: don't wait forever.
+  const until = performance.now() + 3000;
+  while (pending() && performance.now() < until) await new Promise((r) => setTimeout(r, 50));
+  doc.style.zoom = "";
+  editorEl.scrollTop = scroll;
+  await new Promise((r) => requestAnimationFrame(() => r(null)));
+}
+
+/** Show a short message in the status bar. */
+let flashTimer = 0;
+function flash(message: string) {
+  pathEl.textContent = message;
+  clearTimeout(flashTimer);
+  flashTimer = window.setTimeout(updateTitle, 6000);
+}
+
 async function toggleSource() {
   const md = currentMarkdown();
   if (state.mode === "rich") {
@@ -268,6 +326,7 @@ const commands: Record<string, () => unknown> = {
   openUrl,
   save: () => save(false),
   saveAs: () => save(true),
+  exportPdf,
   toggleSource,
   about: host.showAbout,
   exit: host.closeWindow,
@@ -363,6 +422,7 @@ window.addEventListener(
       key === "s" ? (e.shiftKey ? "saveAs" : "save")
       : key === "o" ? (e.shiftKey ? "openUrl" : "open")
       : key === "n" && !e.shiftKey ? "new"
+      : key === "e" && e.shiftKey ? "exportPdf"
       : key === "/" ? "toggleSource"
       : null;
     if (!cmd) return;

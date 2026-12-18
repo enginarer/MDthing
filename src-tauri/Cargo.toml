@@ -1,6 +1,6 @@
 [package]
 name = "mdthing"
-version = "0.2.0"
+version = "0.3.0"
 description = "A lightweight Markdown editor"
 authors = ["Engin Arer"]
 license = "GPL-3.0-only"
@@ -26,6 +26,9 @@ rustls = { version = "0.23.48", default-features = false, features = ["ring", "s
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Graphics_Dwm", "Win32_Foundation"] }
+# Export as PDF: WebView2's PrintToPdf. (The same versions Tauri uses.)
+webview2-com = "0.39"
+windows = "0.62"
 
 [profile.release]
 codegen-units = 1

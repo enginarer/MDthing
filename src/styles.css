@@ -17,7 +17,7 @@
   color-scheme: light dark;
 }
 
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root {
     --chrome-bg: #121212;
     --chrome-fg: #d1d1d1;
@@ -315,4 +315,64 @@ kbd.md-html-pair {
   border: 1px solid color-mix(in srgb, var(--chrome-fg), transparent 75%);
   border-bottom-width: 2px;
   border-radius: 4px;
+}
+
+/* Covers the document while Export as PDF gets it ready. */
+#busy {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  background: var(--page-bg);
+  color: var(--chrome-muted);
+}
+
+/* ---------- print and Export as PDF ----------
+   Only the document: no menus, toolbars, handles or cursors, in the light
+   theme, with code wrapped instead of cut off and blocks kept whole. */
+@page { margin: 18mm 16mm; }
+
+@media print {
+  :root { color-scheme: light; }
+  html, body { height: auto; background: #fff; }
+  body { display: block; overflow: visible; }
+
+  #appbar, #statusbar, #source, dialog, #busy,
+  .milkdown-top-bar, .milkdown-toolbar, .milkdown-block-handle, .milkdown-slash-menu,
+  .milkdown-link-preview, .milkdown-link-edit, .milkdown-latex-inline-edit,
+  .milkdown-drop-indicator, .prosemirror-virtual-cursor, .crepe-placeholder,
+  .milkdown-code-block .tools, .milkdown-code-block .language-picker,
+  .cm-cursorLayer, .cm-selectionLayer,
+  .milkdown-code-block .cm-gutters .cm-foldGutter, /* beats CodeMirror's own !important */
+  .milkdown-table-block .handle, .milkdown-table-block .drag-preview,
+  .milkdown-table-block .add-button,
+  .md-html-tag, .md-html-paired-active { display: none !important; }
+
+  #main, #editor { display: block; overflow: visible; height: auto; background: #fff; }
+  #editor .milkdown { min-height: 0; }
+  #editor .milkdown .ProseMirror { max-width: none; padding: 0; }
+  .ProseMirror * { caret-color: transparent; }
+  .md-html:hover, .md-html.ProseMirror-selectednode { outline: none; }
+
+  /* Code: wrap long lines, show everything. */
+  .milkdown-code-block { padding-top: 12px !important; }
+  .cm-editor, .cm-scroller { overflow: visible !important; height: auto !important; }
+  .cm-content { white-space: pre-wrap !important; word-break: break-word; flex-shrink: 1 !important; }
+  .cm-activeLine, .cm-activeLineGutter { background: transparent !important; }
+
+  /* Math (and other previewed blocks): just the result, not its source. */
+  .milkdown-code-block:has(.preview-panel .preview > *) {
+    background: transparent !important;
+    padding: 0 !important;
+  }
+  .milkdown-code-block:has(.preview-panel .preview > *) .codemirror-host,
+  .milkdown-code-block .preview-divider,
+  .milkdown-code-block .preview-label { display: none !important; }
+
+  /* Keep things whole across pages where they fit. */
+  h1, h2, h3, h4, h5, h6 { break-after: avoid; break-inside: avoid; }
+  img, figure, pre, blockquote, tr, .milkdown-code-block, .milkdown-image-block,
+  .md-html-block, .katex-display { break-inside: avoid; }
+  .table-wrapper { overflow: visible !important; }
 }

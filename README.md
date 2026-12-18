@@ -12,8 +12,9 @@ MDthing is built on [Tauri 2](https://tauri.app), which uses the operating syste
 - **Opens `.md` files** from the file manager (double-click or "Open with"), by drag and drop onto the window, or with `Ctrl+O`.
 - **Open URL** (`Ctrl+Shift+O`) for Markdown hosted online. Links to a file's page on GitHub, GitLab, Bitbucket or Gist open the raw file automatically, and relative images load from the same site. **Save** keeps a local copy.
 - **Open Recent** lists the last five documents you opened or saved, files and web addresses alike, so you can get back to them in one click.
+- **Export as PDF** (`Ctrl+Shift+E`) saves the document as it looks in the editor: headings, lists, tables, highlighted code, math, images and HTML, without the toolbars, always on a white page. Long code lines wrap instead of being cut off. On Windows it writes the PDF directly (A4, or US Letter where that's the norm); on macOS and Linux it opens the print dialog, where you choose Save as PDF.
 - **Images** with relative paths display from the document's folder (or website).
-- **Menus:** File (New, Open, Open URL, Open Recent, Save, Save As, Exit) and Help (About MDthing). On Windows and Linux the menu bar is drawn in the app's own colors and works like a native one (`Alt+F`, `Alt+H`, arrow keys, `Esc`); on macOS it's the system menu bar.
+- **Menus:** File (New, Open, Open URL, Open Recent, Save, Save As, Export as PDF, Exit) and Help (About MDthing). On Windows and Linux the menu bar is drawn in the app's own colors and works like a native one (`Alt+F`, `Alt+H`, arrow keys, `Esc`); on macOS it's the system menu bar.
 - **One seamless top bar:** the title row and formatting toolbar share one surface, and on Windows 11 the window's title bar is colored to match, in light and dark mode.
 - **Safe saving:** files are written to a temporary file and then swapped in, so a failed save can't damage the original. MDthing asks before discarding unsaved changes.
 - **Light and dark** themes that follow the OS.
@@ -27,6 +28,7 @@ MDthing is built on [Tauri 2](https://tauri.app), which uses the operating syste
 | Open URL | `Ctrl+Shift+O` |
 | Save | `Ctrl+S` |
 | Save As | `Ctrl+Shift+S` |
+| Export as PDF | `Ctrl+Shift+E` |
 | Toggle rich text / source | `Ctrl+/` |
 | Open the File / Help menu | `Alt+F` / `Alt+H` (Windows, Linux) |
 | Apply / cancel an HTML edit | `Ctrl+Enter` / `Esc` |
@@ -97,6 +99,7 @@ src/about.css           About window styling
 src-tauri/src/lib.rs    backend entry: file reading and writing, launch arguments, commands
 src-tauri/src/menu.rs   the macOS menu bar and the About window
 src-tauri/src/fetch.rs  downloads for Open URL
+src-tauri/src/pdf.rs    Export as PDF on Windows
 src-tauri/src/titlebar.rs  Windows 11 title bar color
 src-tauri/tauri.conf.json  app settings, window, file associations, installer
 src-tauri/capabilities/    per-window permissions
