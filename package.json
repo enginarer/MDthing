@@ -1,7 +1,7 @@
 {
   "name": "mdthing",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "A lightweight, cross-platform Markdown editor",
   "author": "Engin Arer",
   "license": "GPL-3.0-only",

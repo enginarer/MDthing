@@ -1,6 +1,6 @@
 [package]
 name = "mdthing"
-version = "0.3.0"
+version = "0.4.0"
 description = "A lightweight Markdown editor"
 authors = ["Engin Arer"]
 license = "GPL-3.0-only"
@@ -18,6 +18,8 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = ["protocol-asset"] }
 tauri-plugin-dialog = "2"
 tauri-plugin-opener = "2"
+# Files opened while MDthing runs go to the open window, as tabs.
+tauri-plugin-single-instance = "2"
 serde = { version = "1", features = ["derive"] }
 # Open URL: a small blocking HTTP client, with rustls + ring for TLS (no
 # OpenSSL, no CMake/NASM needed to build).

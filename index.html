@@ -24,7 +24,18 @@
             <hr role="separator" />
             <button role="menuitem" data-cmd="exportPdf" data-key="e"><span><u>E</u>xport as PDF…</span><kbd data-keys="Ctrl+Shift+E"></kbd></button>
             <hr role="separator" />
+            <button role="menuitem" data-cmd="closeTab" data-key="c"><span><u>C</u>lose Tab</span><kbd data-keys="Ctrl+W"></kbd></button>
             <button role="menuitem" data-cmd="exit" data-key="x"><span>E<u>x</u>it</span></button>
+          </div>
+        </div>
+        <div class="menu">
+          <button class="menu-title" role="menuitem" aria-haspopup="menu" aria-expanded="false" data-key="v"><u>V</u>iew</button>
+          <div class="menu-list" role="menu" aria-label="View">
+            <button role="menuitem" data-cmd="toggleSplit" data-key="s"><span><u>S</u>plit View</span><kbd data-keys="Ctrl+\"></kbd></button>
+            <button role="menuitem" data-cmd="toggleSource" data-key="m"><span><u>M</u>arkdown Source</span><kbd data-keys="Ctrl+/"></kbd></button>
+            <hr role="separator" />
+            <button role="menuitem" data-cmd="nextTab" data-key="n"><span><u>N</u>ext Tab</span><kbd data-keys="Ctrl+Tab"></kbd></button>
+            <button role="menuitem" data-cmd="prevTab" data-key="p"><span><u>P</u>revious Tab</span><kbd data-keys="Ctrl+Shift+Tab"></kbd></button>
           </div>
         </div>
         <div class="menu">
@@ -34,15 +45,16 @@
           </div>
         </div>
       </nav>
-      <div id="docname">Untitled</div>
+      <div id="tabbar">
+        <div id="tabs" role="tablist" aria-label="Open documents"></div>
+        <button id="newTabBtn" data-cmd="new" title="New tab (Ctrl+N)" aria-label="New tab">+</button>
+      </div>
       <div class="group">
+        <button data-cmd="toggleSplit" id="splitBtn" title="Split view: two documents side by side (Ctrl+\)" aria-label="Split view"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="1.65" y="2.65" width="12.7" height="10.7" rx="1.8" /><path d="M8 2.65v10.7" /></svg></button>
         <button data-cmd="toggleSource" id="modeBtn" title="Toggle Markdown source (Ctrl+/)">Source</button>
       </div>
     </header>
-    <main id="main">
-      <div id="editor"></div>
-      <textarea id="source" spellcheck="false" hidden></textarea>
-    </main>
+    <main id="main"></main>
     <dialog id="urlDialog" aria-labelledby="urlTitle">
       <form>
         <h2 id="urlTitle">Open URL</h2>

@@ -9,7 +9,7 @@ const isWindows = /Windows/i.test(navigator.userAgent);
 export const isUrl = (entry: string) => /^https?:\/\//i.test(entry);
 
 // Windows paths aren't case-sensitive; elsewhere they are.
-const sameEntry = (a: string, b: string) =>
+export const sameEntry = (a: string, b: string) =>
   a === b || (isWindows && !isUrl(a) && a.toLowerCase() === b.toLowerCase());
 
 const listeners = new Set<() => void>();
@@ -75,4 +75,19 @@ export function describe(entry: string): { name: string; where: string } {
   }
   const cut = Math.max(entry.lastIndexOf("/"), entry.lastIndexOf("\\"));
   return cut < 0 ? { name: entry, where: "" } : { name: entry.slice(cut + 1), where: entry.slice(0, cut) };
+}
+
+/**
+ * Names for a menu or the tabs. Where names repeat, the end of the folder or
+ * address is added, as much as it takes to tell them apart.
+ */
+export function labels(items: { name: string; where: string }[]): string[] {
+  const tail = (where: string, n: number) => where.split(/[\\/]/).filter(Boolean).slice(-n).join("/");
+  return items.map((item) => {
+    const twins = items.filter((d) => d !== item && d.name === item.name && d.where !== item.where);
+    if (!item.where || !twins.length) return item.name;
+    let n = 1;
+    while (n < 20 && twins.some((d) => tail(d.where, n) === tail(item.where, n))) n++;
+    return `${item.name} — ${tail(item.where, n)}`;
+  });
 }

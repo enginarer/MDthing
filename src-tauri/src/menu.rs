@@ -21,7 +21,8 @@ mod macos {
     use tauri::{AppHandle, Emitter, Manager, Runtime};
 
     /// Menu items the editor page handles; their ids are sent to it as-is.
-    const PAGE_COMMANDS: &[&str] = &["new", "open", "openUrl", "save", "saveAs", "exportPdf", "clearRecent"];
+    const PAGE_COMMANDS: &[&str] = &["new", "open", "openUrl", "save", "saveAs", "exportPdf", "clearRecent",
+        "closeTab", "toggleSource", "toggleSplit", "nextTab", "prevTab"];
 
     /// File > Open Recent, refilled whenever the page's list changes.
     struct RecentMenu<R: Runtime>(Submenu<R>);
@@ -78,6 +79,8 @@ mod macos {
             .item(&item("saveAs", "Save As…", "Cmd+Shift+S")?)
             .separator()
             .item(&item("exportPdf", "Export as PDF…", "Cmd+Shift+E")?)
+            .separator()
+            .item(&item("closeTab", "Close Tab", "Cmd+W")?)
             .build()?;
         // Without an Edit menu the clipboard shortcuts don't work on macOS.
         let edit = SubmenuBuilder::new(app, "Edit")
@@ -89,9 +92,16 @@ mod macos {
             .paste()
             .select_all()
             .build()?;
+        let view = SubmenuBuilder::new(app, "View")
+            .item(&item("toggleSplit", "Split View", "Cmd+Backslash")?)
+            .item(&item("toggleSource", "Markdown Source", "Cmd+Slash")?)
+            .separator()
+            .item(&item("nextTab", "Next Tab", "Ctrl+Tab")?)
+            .item(&item("prevTab", "Previous Tab", "Ctrl+Shift+Tab")?)
+            .build()?;
         let help_about = MenuItemBuilder::new("About MDthing").id("about").build(app)?;
         let help = SubmenuBuilder::new(app, "Help").item(&help_about).build()?;
-        Menu::with_items(app, &[&app_menu, &file, &edit, &help])
+        Menu::with_items(app, &[&app_menu, &file, &edit, &view, &help])
     }
 
     pub fn handle_event<R: Runtime>(app: &AppHandle<R>, event: MenuEvent) {

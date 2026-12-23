@@ -11,9 +11,27 @@ use std::sync::Mutex;
 #[allow(unused_imports)]
 use tauri::{Emitter, Manager};
 
-/// A file the OS asked us to open (launch argument, or macOS "Open With"),
-/// waiting for the page to take it.
-struct PendingFile(Mutex<Option<String>>);
+/// Files the OS asked us to open (launch arguments, a second launch, or macOS
+/// "Open With"), waiting for the page to take them.
+struct PendingFiles(Mutex<Vec<String>>);
+
+/// Queue files for the page. It takes them on load, or on this nudge.
+fn open_in_page(app: &tauri::AppHandle, files: Vec<String>) {
+    if !files.is_empty() {
+        app.state::<PendingFiles>().0.lock().unwrap().extend(files);
+        let _ = app.emit("file-pending", ());
+    }
+}
+
+/// The existing files among launch arguments, relative to `cwd`.
+fn files_in(args: impl Iterator<Item = PathBuf>, cwd: &Path) -> Vec<String> {
+    args.skip(1)
+        .filter(|p| !p.to_string_lossy().starts_with('-'))
+        .map(|p| cwd.join(p))
+        .filter(|p| p.is_file())
+        .map(absolute)
+        .collect()
+}
 
 #[tauri::command]
 fn read_text_file(path: String) -> Result<String, String> {
@@ -40,8 +58,8 @@ fn write_text_file(path: String, contents: String) -> Result<(), String> {
 }
 
 #[tauri::command]
-fn take_pending_file(state: tauri::State<PendingFile>) -> Option<String> {
-    state.0.lock().unwrap().take()
+fn take_pending_files(state: tauri::State<PendingFiles>) -> Vec<String> {
+    std::mem::take(&mut *state.0.lock().unwrap())
 }
 
 // Async, on a worker thread, so a slow server doesn't freeze the window.
@@ -91,16 +109,22 @@ async fn set_recent_menu(app: tauri::AppHandle, items: Vec<menu::RecentItem>) ->
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let initial = std::env::args_os()
-        .skip(1)
-        .map(PathBuf::from)
-        .find(|p| !p.to_string_lossy().starts_with('-') && p.is_file())
-        .map(absolute);
+    let cwd = std::env::current_dir().unwrap_or_default();
+    let initial = files_in(std::env::args_os().map(PathBuf::from), &cwd);
 
     tauri::Builder::default()
+        // First, so a second launch stops before doing anything else: it
+        // hands its files to this instance, which comes to the front.
+        .plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
+            open_in_page(app, files_in(args.into_iter().map(PathBuf::from), Path::new(&cwd)));
+            if let Some(main) = app.get_webview_window("main") {
+                let _ = main.unminimize();
+                let _ = main.set_focus();
+            }
+        }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
-        .manage(PendingFile(Mutex::new(initial)))
+        .manage(PendingFiles(Mutex::new(initial)))
         .setup(|_app| {
             // macOS has a native, app-wide menu bar. Elsewhere the page
             // draws its own, to match the editor's toolbar.
@@ -118,7 +142,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             read_text_file,
             write_text_file,
-            take_pending_file,
+            take_pending_files,
             show_about,
             fetch_url,
             set_recent_menu,
@@ -130,16 +154,8 @@ pub fn run() {
             // macOS delivers "Open With" / double-clicked files as an event.
             #[cfg(any(target_os = "macos", target_os = "ios"))]
             if let tauri::RunEvent::Opened { urls } = _event {
-                let path = urls
-                    .into_iter()
-                    .filter_map(|u| u.to_file_path().ok())
-                    .next()
-                    .map(absolute);
-                if let Some(path) = path {
-                    // Queue it; the page picks it up on load or on this nudge.
-                    *_app.state::<PendingFile>().0.lock().unwrap() = Some(path);
-                    let _ = _app.emit("file-pending", ());
-                }
+                let files = urls.into_iter().filter_map(|u| u.to_file_path().ok()).map(absolute);
+                open_in_page(_app, files.collect());
             }
         });
 }

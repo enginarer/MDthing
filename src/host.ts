@@ -43,20 +43,25 @@ export async function fetchUrl(url: string): Promise<{ url: string; text: string
   return { url: res.url || url, text: await res.text() };
 }
 
-export async function pickAndRead(): Promise<{ path: string; text: string } | null> {
+export interface PickedFile {
+  path: string;
+  read: () => Promise<string>;
+}
+
+/** Ask for one or more files to open. */
+export async function pickFiles(): Promise<PickedFile[]> {
   if (native) {
-    const path = await dialog.open({ multiple: false, directory: false, filters: mdFilters });
-    return path ? { path, text: await readFile(path) } : null;
+    const paths = await dialog.open({ multiple: true, directory: false, filters: mdFilters });
+    return (paths ?? []).map((path) => ({ path, read: () => readFile(path) }));
   }
   return new Promise((resolve) => {
     const input = document.createElement("input");
     input.type = "file";
+    input.multiple = true;
     input.accept = ".md,.markdown,.mdown,.mkd,.mdx,.txt";
-    input.onchange = async () => {
-      const file = input.files?.[0];
-      resolve(file ? { path: file.name, text: await file.text() } : null);
-    };
-    input.oncancel = () => resolve(null);
+    input.onchange = () =>
+      resolve([...(input.files ?? [])].map((f) => ({ path: f.name, read: () => f.text() })));
+    input.oncancel = () => resolve([]);
     input.click();
   });
 }
@@ -86,22 +91,20 @@ export function setTitle(title: string) {
   else document.title = title;
 }
 
-/** A file the OS asked us to open (double-clicked .md, "Open With"), if any. */
-export async function takePendingFile(): Promise<string | null> {
-  return native ? invoke<string | null>("take_pending_file") : null;
+/** Files the OS asked us to open (double-clicked .md, "Open With"), if any. */
+export async function takePendingFiles(): Promise<string[]> {
+  return native ? invoke<string[]>("take_pending_files") : [];
 }
 
-/** Files opened while running: macOS "Open With", or dropped on the window. */
-export function onFileOpened(handler: (path: string) => void) {
+/**
+ * Files opened while running: `pending` when the OS has some for us to take
+ * (another launch, or macOS "Open With"), `dropped` for drag and drop.
+ */
+export async function onFilesOpened(pending: () => void, dropped: (paths: string[]) => void) {
   if (!native) return;
-  listen("file-pending", async () => {
-    const path = await takePendingFile();
-    if (path) handler(path);
-  });
-  getCurrentWebview().onDragDropEvent((e) => {
-    if (e.payload.type !== "drop") return;
-    const path = e.payload.paths.find(isMarkdown);
-    if (path) handler(path);
+  await listen("file-pending", pending);
+  await getCurrentWebview().onDragDropEvent((e) => {
+    if (e.payload.type === "drop") dropped(e.payload.paths.filter(isMarkdown));
   });
 }
 
