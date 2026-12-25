@@ -5,6 +5,7 @@ import "./styles.css";
 import type { Doc } from "./document";
 import * as host from "./host";
 import { setupMenubar } from "./menubar";
+import { Outline } from "./outline";
 import * as recent from "./recent";
 import { askForUrl } from "./urlDialog";
 import { Workspace } from "./workspace";
@@ -20,9 +21,11 @@ const pathEl = $("path");
 const statsEl = $("stats");
 const modeBtn = $<HTMLButtonElement>("modeBtn");
 const splitBtn = $<HTMLButtonElement>("splitBtn");
+const outlineBtn = $<HTMLButtonElement>("outlineBtn");
 
 let flashTimer = 0;
 
+const outline = new Outline($("outline"), $("main"));
 const ws = new Workspace({
   main: $("main"),
   tabs: $("tabs"),
@@ -41,6 +44,9 @@ function showActive(doc: Doc) {
   modeBtn.classList.toggle("active", doc.mode === "source");
   splitBtn.classList.toggle("active", ws.isSplit);
   splitBtn.setAttribute("aria-pressed", String(ws.isSplit));
+  outlineBtn.classList.toggle("active", outline.shown);
+  outlineBtn.setAttribute("aria-pressed", String(outline.shown));
+  outline.update(doc);
 }
 
 function showPath(doc: Doc) {
@@ -221,6 +227,10 @@ const commands: Record<string, () => unknown> = {
   closeTab: () => closeTab(ws.active),
   toggleSource,
   toggleSplit: () => ws.toggleSplit(),
+  toggleOutline: () => {
+    outline.toggle();
+    showActive(ws.active);
+  },
   nextTab: () => ws.step(1),
   prevTab: () => ws.step(-1),
   about: host.showAbout,
@@ -294,7 +304,7 @@ function renderRecentMenu() {
 recent.onRecentChanged(renderRecentMenu);
 renderRecentMenu();
 
-for (const id of ["modeBtn", "splitBtn", "newTabBtn"]) {
+for (const id of ["modeBtn", "splitBtn", "outlineBtn", "newTabBtn"]) {
   const button = $(id);
   // Keep focus in the document, so the buttons act on it.
   button.addEventListener("mousedown", (e) => e.preventDefault());
@@ -317,6 +327,7 @@ window.addEventListener(
       : key === "n" && !e.shiftKey ? "new"
       : key === "w" && !e.shiftKey ? "closeTab"
       : key === "e" && e.shiftKey ? "exportPdf"
+      : key === "l" && e.shiftKey ? "toggleOutline"
       : key === "tab" && e.ctrlKey ? (e.shiftKey ? "prevTab" : "nextTab")
       : key === "/" ? "toggleSource"
       // By position too: many layouts have no plain backslash key.

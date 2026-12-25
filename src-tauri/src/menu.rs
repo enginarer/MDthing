@@ -22,7 +22,7 @@ mod macos {
 
     /// Menu items the editor page handles; their ids are sent to it as-is.
     const PAGE_COMMANDS: &[&str] = &["new", "open", "openUrl", "save", "saveAs", "exportPdf", "clearRecent",
-        "closeTab", "toggleSource", "toggleSplit", "nextTab", "prevTab"];
+        "closeTab", "toggleOutline", "toggleSource", "toggleSplit", "nextTab", "prevTab"];
 
     /// File > Open Recent, refilled whenever the page's list changes.
     struct RecentMenu<R: Runtime>(Submenu<R>);
@@ -93,6 +93,7 @@ mod macos {
             .select_all()
             .build()?;
         let view = SubmenuBuilder::new(app, "View")
+            .item(&item("toggleOutline", "Outline", "Cmd+Shift+L")?)
             .item(&item("toggleSplit", "Split View", "Cmd+Backslash")?)
             .item(&item("toggleSource", "Markdown Source", "Cmd+Slash")?)
             .separator()

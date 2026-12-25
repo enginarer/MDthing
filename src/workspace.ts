@@ -148,14 +148,17 @@ export class Workspace {
   // ---------- drawing ----------
 
   private layout() {
+    // Hide, set the widths, then show: a scroll position is only right at the
+    // width it was saved at.
+    for (const doc of this.docs) if (!this.isVisible(doc)) doc.setVisible(false);
     for (const doc of this.docs) {
-      doc.setVisible(this.isVisible(doc));
       doc.el.style.order = doc === this.right ? "3" : "1";
       doc.el.classList.toggle("active", doc === this.active);
     }
     this.splitter.hidden = !this.right;
     this.opts.main.classList.toggle("split", this.isSplit);
     this.applyRatio();
+    for (const doc of this.docs) if (this.isVisible(doc)) doc.setVisible(true);
     this.refresh();
   }
 

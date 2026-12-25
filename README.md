@@ -9,6 +9,7 @@ MDthing is built on [Tauri 2](https://tauri.app), which uses the operating syste
 - **WYSIWYG editing** with a formatting toolbar, a slash menu (`/`), tables, task lists, code blocks with syntax highlighting, math (LaTeX) and images. Markdown shortcuts work as you type (`# `, `**bold**`, `- `, `> `…).
 - **Tabs:** every file opens in the same window, in its own tab, including files you double-click while MDthing is running. A dot marks unsaved changes; opening a file that's already open switches to its tab.
 - **Split view** (`Ctrl+\`) shows two documents side by side. Click a side, then a tab, to choose what it shows; drag the divider to resize.
+- **Outline** (`Ctrl+Shift+L`): the document's headings as a tree on the left. Click one to go to it; the section you're reading is highlighted, and sections can be folded. In split view it follows the side you're working in.
 - **Source view** (`Ctrl+/`) to edit the raw Markdown. Switching back and forth leaves untouched Markdown exactly as it was.
 - **HTML in Markdown renders** like it does on GitHub: centered logos and badges, `<img width>`, `<picture>`, `<details>`, and inline tags such as `<kbd>`, `<sub>`, `<sup>` and `<b>`. It's sanitized, so documents from the web can't run scripts. Double-click any HTML to edit its source; it's saved exactly as written.
 - **Opens `.md` files** from the file manager (double-click or "Open with"), by drag and drop onto the window, or with `Ctrl+O`.
@@ -16,7 +17,7 @@ MDthing is built on [Tauri 2](https://tauri.app), which uses the operating syste
 - **Open Recent** lists the last five documents you opened or saved, files and web addresses alike, so you can get back to them in one click.
 - **Export as PDF** (`Ctrl+Shift+E`) saves the document as it looks in the editor: headings, lists, tables, highlighted code, math, images and HTML, without the toolbars, always on a white page. Long code lines wrap instead of being cut off. On Windows it writes the PDF directly (A4, or US Letter where that's the norm); on macOS and Linux it opens the print dialog, where you choose Save as PDF.
 - **Images** with relative paths display from the document's folder (or website).
-- **Menus:** File (New, Open, Open URL, Open Recent, Save, Save As, Export as PDF, Close Tab, Exit), View (Split View, Markdown Source, Next and Previous Tab) and Help (About MDthing). On Windows and Linux the menu bar is drawn in the app's own colors and works like a native one (`Alt+F`, `Alt+V`, `Alt+H`, arrow keys, `Esc`); on macOS it's the system menu bar.
+- **Menus:** File (New, Open, Open URL, Open Recent, Save, Save As, Export as PDF, Close Tab, Exit), View (Outline, Split View, Markdown Source, Next and Previous Tab) and Help (About MDthing). On Windows and Linux the menu bar is drawn in the app's own colors and works like a native one (`Alt+F`, `Alt+V`, `Alt+H`, arrow keys, `Esc`); on macOS it's the system menu bar.
 - **One seamless top bar:** the title row and formatting toolbar share one surface, and on Windows 11 the window's title bar is colored to match, in light and dark mode.
 - **Safe saving:** files are written to a temporary file and then swapped in, so a failed save can't damage the original. MDthing asks before discarding unsaved changes.
 - **Light and dark** themes that follow the OS.
@@ -33,6 +34,7 @@ MDthing is built on [Tauri 2](https://tauri.app), which uses the operating syste
 | Export as PDF | `Ctrl+Shift+E` |
 | Close tab | `Ctrl+W` (or middle-click it) |
 | Next / previous tab | `Ctrl+Tab` / `Ctrl+Shift+Tab` |
+| Outline | `Ctrl+Shift+L` |
 | Split view | `Ctrl+\` |
 | Toggle rich text / source | `Ctrl+/` |
 | Open the File / View / Help menu | `Alt+F` / `Alt+V` / `Alt+H` (Windows, Linux) |
@@ -93,6 +95,8 @@ index.html              app shell: menu bar, tabs, status bar, Open URL dialog
 about.html              the About window
 src/main.ts             commands, menus and shortcuts
 src/workspace.ts        tabs and split view
+src/outline.ts          the outline pane
+src/headings.ts         finds the headings in rich text and in source
 src/document.ts         one open document: its editor, source view and saved state
 src/host.ts             OS integration (files, dialogs, window, downloads), with browser fallbacks
 src/menubar.ts          the in-window menu bar (Windows and Linux)

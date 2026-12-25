@@ -80,7 +80,7 @@ body {
 
 #tabbar { display: flex; align-items: center; gap: 2px; min-width: 0; }
 #appbar #newTabBtn { flex: none; width: 26px; padding: 0; font-size: 18px; line-height: 1; color: var(--chrome-muted); }
-#appbar #splitBtn { display: grid; place-items: center; width: 30px; padding: 0; }
+#appbar #splitBtn, #appbar #outlineBtn { display: grid; place-items: center; width: 30px; padding: 0; }
 
 #tabs {
   display: flex;
@@ -195,10 +195,73 @@ body.show-mnemonics #menubar u { text-decoration: underline; }
 
 /* ---------- editing area ---------- */
 
-#main {
+#work {
   flex: 1;
   min-height: 0;
   display: flex;
+}
+
+#main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+
+/* The active document's headings, beside it. */
+#outline {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  max-width: 40vw;
+  color: var(--chrome-muted);
+  background: var(--chrome-bg);
+  border: solid var(--chrome-line);
+  border-width: 1px 1px 0 0;
+  user-select: none;
+}
+#outline[hidden] { display: none; }
+#outline h2 { flex: none; margin: 0; padding: 10px 14px 6px; font-size: 12px; font-weight: 600; }
+.outline-body { flex: 1; min-height: 0; overflow: auto; padding: 0 6px 12px; }
+.outline-body p { margin: 4px 8px; font-size: 12px; line-height: 1.5; }
+#outline ul { margin: 0; padding: 0; list-style: none; }
+#outline li { outline: none; }
+#outline li[aria-expanded="false"] > ul { display: none; }
+.outline-row {
+  display: flex;
+  align-items: center;
+  height: 26px;
+  padding-right: 8px;
+  border-radius: 4px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.outline-row:hover { background: var(--chrome-hover); color: var(--chrome-fg); }
+.outline-row.current { background: var(--chrome-active); color: var(--chrome-fg); }
+#outline li:focus-visible > .outline-row { outline: 2px solid var(--accent); outline-offset: -2px; }
+.outline-text { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.outline-fold { flex: none; display: grid; place-items: center; width: 18px; height: 22px; border-radius: 3px; }
+li[aria-expanded] > .outline-row > .outline-fold::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border: solid currentColor;
+  border-width: 0 1.4px 1.4px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+li[aria-expanded="false"] > .outline-row > .outline-fold::before { transform: translateX(-1px) rotate(-45deg); }
+li[aria-expanded] > .outline-row > .outline-fold:hover { background: color-mix(in srgb, var(--chrome-fg), transparent 88%); }
+#outlineGrip {
+  position: absolute;
+  inset: 0 -5px 0 auto;
+  z-index: 15;
+  width: 9px;
+  cursor: col-resize;
+  touch-action: none;
+  outline: none;
+}
+#outlineGrip:hover, #outlineGrip:focus-visible {
+  background: linear-gradient(to right, transparent 4px, var(--accent) 4px 6px, transparent 6px);
 }
 
 /* One per open document. Crepe's formatting bar draws the line under the
@@ -208,6 +271,7 @@ body.show-mnemonics #menubar u { text-decoration: underline; }
   display: flex;
   flex-direction: column;
   min-width: 0;
+  container: doc / inline-size;
 }
 .doc[hidden], #splitter[hidden] { display: none; }
 .doc.source-mode, .split .doc { border-top: 1px solid var(--chrome-line); }
@@ -273,6 +337,19 @@ body.show-mnemonics #menubar u { text-decoration: underline; }
   position: sticky;
   top: 0;
   z-index: 10;
+}
+
+/* Where there's less room, tighten the formatting bar to keep it on one row. */
+@container doc (max-width: 880px) {
+  #main .milkdown-top-bar .top-bar-item { margin: 6px 1px; }
+  #main .milkdown-top-bar .top-bar-divider { margin: 10px 5px; }
+}
+@container doc (max-width: 660px) {
+  #main .milkdown-top-bar { padding: 0 4px; }
+  #main .milkdown-top-bar .top-bar-heading-selector { padding: 6px 0; }
+  #main .milkdown-top-bar .top-bar-heading-label { min-width: 70px; }
+  #main .milkdown-top-bar .top-bar-item { width: 26px; margin: 6px 0; padding: 2px; }
+  #main .milkdown-top-bar .top-bar-divider { margin: 10px 2px; }
 }
 
 #main .source {
@@ -425,7 +502,7 @@ kbd.md-html-pair {
   html, body { height: auto; background: #fff; }
   body { display: block; overflow: visible; }
 
-  #appbar, #statusbar, #main .source, dialog, #busy, #splitter, .pane-head, .doc:not(.active),
+  #appbar, #statusbar, #outline, #main .source, dialog, #busy, #splitter, .pane-head, .doc:not(.active),
   .milkdown-top-bar, .milkdown-toolbar, .milkdown-block-handle, .milkdown-slash-menu,
   .milkdown-link-preview, .milkdown-link-edit, .milkdown-latex-inline-edit,
   .milkdown-drop-indicator, .prosemirror-virtual-cursor, .crepe-placeholder,
@@ -436,9 +513,10 @@ kbd.md-html-pair {
   .milkdown-table-block .add-button,
   .md-html-tag, .md-html-paired-active { display: none !important; }
 
-  #main, .doc.active, #main .editor { display: block; border: 0; overflow: visible; height: auto; background: #fff; }
+  #work, #main, .doc.active, #main .editor { display: block; border: 0; overflow: visible; height: auto; background: #fff; }
   #main .editor .milkdown { min-height: 0; }
   #main .editor .milkdown .ProseMirror, #main.split .editor .milkdown .ProseMirror { max-width: none; padding: 0; }
+  .doc { container: none; }
   .ProseMirror * { caret-color: transparent; }
   .md-html:hover, .md-html.ProseMirror-selectednode { outline: none; }
 

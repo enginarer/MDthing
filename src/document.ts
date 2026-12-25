@@ -2,6 +2,7 @@
 // from, and whether it has unsaved changes. Each tab owns one.
 import { Crepe } from "@milkdown/crepe";
 import * as host from "./host";
+import { type Heading, headingText, measureOffsets, sourceHeadings } from "./headings";
 import { htmlTagPairs, htmlView } from "./htmlView";
 import { describe } from "./recent";
 
@@ -170,6 +171,62 @@ export class Doc {
   focus() {
     if (this.mode === "source") this.sourceEl.focus({ preventScroll: true });
     else this.editorEl.querySelector<HTMLElement>(".ProseMirror")?.focus({ preventScroll: true });
+  }
+
+  // ---------- headings (for the outline) ----------
+
+  private headingEls(): HTMLElement[] {
+    return [...this.editorEl.querySelectorAll<HTMLElement>(".ProseMirror :is(h1, h2, h3, h4, h5, h6)")];
+  }
+
+  headings(): Heading[] {
+    if (this.mode === "source") return sourceHeadings(this.sourceEl.value);
+    return this.headingEls().map((el) => ({ level: Number(el.tagName[1]), text: headingText(el) }));
+  }
+
+  private measured = { text: "", width: 0, tops: [] as number[] };
+
+  /** The scroll position that puts each heading at the top of the pane. */
+  private headingTops(): number[] {
+    if (this.mode === "source") {
+      const { value: text, clientWidth: width } = this.sourceEl;
+      if (text !== this.measured.text || width !== this.measured.width) {
+        const offsets = sourceHeadings(text).map((h) => h.offset);
+        this.measured = { text, width, tops: measureOffsets(this.sourceEl, offsets).map((top) => top - 16) };
+      }
+      return this.measured.tops;
+    }
+    // Below the formatting bar, which stays in place.
+    const bar = this.editorEl.querySelector<HTMLElement>(".milkdown-top-bar")?.offsetHeight ?? 0;
+    const origin = this.editorEl.getBoundingClientRect().top - this.editorEl.scrollTop + bar + 16;
+    return this.headingEls().map((el) => el.getBoundingClientRect().top - origin);
+  }
+
+  /** The heading of the section at the top of the pane, or -1 above the first. */
+  currentHeading(): number {
+    const at = this.scroller.scrollTop + 24;
+    return this.headingTops().filter((top) => top <= at).length - 1;
+  }
+
+  scrollToHeading(index: number) {
+    const top = this.headingTops()[index];
+    if (top !== undefined && Math.abs(this.scroller.scrollTop - top) > 1) this.scroller.scrollTop = top;
+  }
+
+  /** Scroll to a heading and put the cursor in it. */
+  goToHeading(index: number) {
+    this.focus();
+    if (this.mode === "source") {
+      const offset = sourceHeadings(this.sourceEl.value)[index]?.offset;
+      if (offset !== undefined) this.sourceEl.setSelectionRange(offset, offset);
+    } else {
+      const el = this.headingEls()[index];
+      if (el?.isContentEditable) getSelection()?.collapse(el, 0);
+      // A heading in raw HTML can't hold the cursor. Leave the editor, so
+      // typing doesn't jump back to where the cursor was.
+      else (document.activeElement as HTMLElement | null)?.blur();
+    }
+    this.scrollToHeading(index);
   }
 
   async toggleSource() {
