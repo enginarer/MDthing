@@ -1,4 +1,5 @@
 mod fetch;
+mod links;
 mod menu;
 #[cfg(windows)]
 mod pdf;
@@ -70,6 +71,20 @@ async fn fetch_url(url: String) -> Result<fetch::Fetched, String> {
         .map_err(|e| e.to_string())?
 }
 
+/// A link to a file was followed in `document`: open it, unless it's for a tab.
+#[tauri::command]
+async fn follow_file(document: Option<String>, link: String) -> Result<links::Followed, String> {
+    tauri::async_runtime::spawn_blocking(move || links::follow_file(document, link))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// A web, mail or phone link was followed.
+#[tauri::command]
+async fn follow_address(address: String) -> Result<(), String> {
+    links::follow_address(address)
+}
+
 // Async: creating a window from a synchronous command deadlocks on Windows.
 #[tauri::command]
 async fn show_about(app: tauri::AppHandle) -> Result<(), String> {
@@ -123,7 +138,8 @@ pub fn run() {
             }
         }))
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_opener::init())
+        // The page handles link clicks itself (links.rs), not the plugin.
+        .plugin(tauri_plugin_opener::Builder::new().open_js_links_on_click(false).build())
         .manage(PendingFiles(Mutex::new(initial)))
         .setup(|_app| {
             // macOS has a native, app-wide menu bar. Elsewhere the page
@@ -145,6 +161,8 @@ pub fn run() {
             take_pending_files,
             show_about,
             fetch_url,
+            follow_file,
+            follow_address,
             set_recent_menu,
             export_pdf
         ])

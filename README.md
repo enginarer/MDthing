@@ -11,6 +11,7 @@ MDthing is built on [Tauri 2](https://tauri.app), which uses the operating syste
 - **Split view** (`Ctrl+\`) shows two documents side by side. Click a side, then a tab, to choose what it shows; drag the divider to resize.
 - **Outline** (`Ctrl+Shift+L`): the document's headings as a tree on the left. Click one to go to it; the section you're reading is highlighted, and sections can be folded. In split view it follows the side you're working in.
 - **Source view** (`Ctrl+/`) to edit the raw Markdown. Switching back and forth leaves untouched Markdown exactly as it was.
+- **Links** open with `Ctrl+click`, or with a click on the address in the popup over the link. Web and mail links go to your browser and mail app, Markdown files open in a tab, `#section` links scroll there, and other documents and images open in their usual app. Programs and unknown file types are only shown in their folder, and links to other computers aren't followed, so a document from the web can't do harm.
 - **HTML in Markdown renders** like it does on GitHub: centered logos and badges, `<img width>`, `<picture>`, `<details>`, and inline tags such as `<kbd>`, `<sub>`, `<sup>` and `<b>`. It's sanitized, so documents from the web can't run scripts. Double-click any HTML to edit its source; it's saved exactly as written.
 - **Opens `.md` files** from the file manager (double-click or "Open with"), by drag and drop onto the window, or with `Ctrl+O`.
 - **Open URL** (`Ctrl+Shift+O`) for Markdown hosted online. Links to a file's page on GitHub, GitLab, Bitbucket or Gist open the raw file automatically, and relative images load from the same site. **Save** keeps a local copy.
@@ -36,6 +37,7 @@ MDthing is built on [Tauri 2](https://tauri.app), which uses the operating syste
 | Next / previous tab | `Ctrl+Tab` / `Ctrl+Shift+Tab` |
 | Outline | `Ctrl+Shift+L` |
 | Split view | `Ctrl+\` |
+| Follow a link | `Ctrl+click` |
 | Toggle rich text / source | `Ctrl+/` |
 | Open the File / View / Help menu | `Alt+F` / `Alt+V` / `Alt+H` (Windows, Linux) |
 | Apply / cancel an HTML edit | `Ctrl+Enter` / `Esc` |
@@ -102,6 +104,7 @@ src/host.ts             OS integration (files, dialogs, window, downloads), with
 src/menubar.ts          the in-window menu bar (Windows and Linux)
 src/urlDialog.ts        the Open URL dialog and raw-link conversion
 src/recent.ts           the Open Recent list
+src/links.ts            following links
 src/htmlView.ts         rendering, sanitizing and editing HTML inside Markdown
 src/styles.css          app styling
 src/appInfo.ts          author and repository link for the About window
@@ -109,6 +112,7 @@ src/about.ts            About window logic
 src/about.css           About window styling
 src-tauri/src/lib.rs    backend entry: file reading and writing, launch arguments, commands
 src-tauri/src/menu.rs   the macOS menu bar and the About window
+src-tauri/src/links.rs  where links lead, and what is safe to open
 src-tauri/src/fetch.rs  downloads for Open URL
 src-tauri/src/pdf.rs    Export as PDF on Windows
 src-tauri/src/titlebar.rs  Windows 11 title bar color

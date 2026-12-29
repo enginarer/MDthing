@@ -43,6 +43,24 @@ export async function fetchUrl(url: string): Promise<{ url: string; text: string
   return { url: res.url || url, text: await res.text() };
 }
 
+/** Open a web, mail or phone link in its usual app. */
+export async function followAddress(address: string): Promise<void> {
+  if (native) return invoke("follow_address", { address });
+  window.open(address, "_blank", "noopener");
+}
+
+/**
+ * Follow a link to a file, relative to the document it's in. Markdown is left
+ * for us to open ("edit"); the rest has been opened, or shown in its folder.
+ */
+export async function followFile(
+  document: string | null,
+  link: string,
+): Promise<{ path: string; action: "edit" | "opened" | "shown" | "missing" }> {
+  if (!native) throw new Error("Links to files only work in the app.");
+  return invoke("follow_file", { document, link });
+}
+
 export interface PickedFile {
   path: string;
   read: () => Promise<string>;

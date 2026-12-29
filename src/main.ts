@@ -5,6 +5,7 @@ import "./styles.css";
 import type { Doc } from "./document";
 import * as host from "./host";
 import { setupMenubar } from "./menubar";
+import { setupLinks } from "./links";
 import { Outline } from "./outline";
 import * as recent from "./recent";
 import { askForUrl } from "./urlDialog";
@@ -124,6 +125,25 @@ const openUrl = () =>
     if (signal.aborted || switchTo(doc.url)) return;
     await place(doc.text, null, doc.url);
   });
+
+// Links in documents: Ctrl+click, or a click on the address in the popup.
+setupLinks({
+  main: $("main"),
+  docOf: (el) => ws.docs.find((d) => d.el.contains(el)),
+  /** Open a Markdown file or address in a tab; false if that didn't work. */
+  open: async (entry) => {
+    await openInTurn(entry);
+    return !!ws.active.entry && ws.active === ws.find(entry);
+  },
+  active: () => ws.active,
+  goToHeading: (index) => outline.goTo(index),
+  flash,
+  hint: (text) => {
+    if (flashTimer) return;
+    if (text) pathEl.textContent = text;
+    else showPath(ws.active);
+  },
+});
 
 /** Add a document to Open Recent. */
 function recentlyOpened(entry: string) {

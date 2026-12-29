@@ -190,12 +190,12 @@ export class Outline {
     if (target.closest(".outline-fold") && item.hasChildren) {
       this.setFolded(item, !this.isFolded(item));
       this.highlightSoon();
-    } else this.choose(item);
+    } else this.goTo(this.items.indexOf(item));
   }
 
-  private choose(item: Item) {
+  /** Go to one of the active document's headings (even if the outline is hidden). */
+  goTo(index: number) {
     const doc = this.doc!;
-    const index = this.items.indexOf(item);
     this.chosen = index;
     doc.goToHeading(index);
     this.highlightSoon();
@@ -231,7 +231,7 @@ export class Outline {
     } else if (e.key === "ArrowLeft") {
       if (item.hasChildren && !this.isFolded(item)) this.setFolded(item, true);
       else to = item.parent;
-    } else if (e.key === "Enter" || e.key === " ") this.choose(item);
+    } else if (e.key === "Enter" || e.key === " ") this.goTo(this.items.indexOf(item));
     else return;
     e.preventDefault();
     if (!to) return;

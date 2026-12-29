@@ -19,6 +19,18 @@ export function headingText(el: Element): string {
   return text || (copy.querySelector("img")?.alt ?? "").trim();
 }
 
+/** The heading a `#section` link means, by GitHub's rules, or -1. */
+export function findSection(headings: Heading[], name: string): number {
+  const used = new Map<string, number>();
+  const slugs = headings.map(({ text }) => {
+    const slug = text.toLowerCase().replace(/[^\p{L}\p{M}\p{N}\p{Pc}\- ]/gu, "").replace(/ /g, "-");
+    const n = used.get(slug) ?? 0;
+    used.set(slug, n + 1);
+    return n ? `${slug}-${n}` : slug;
+  });
+  return slugs.indexOf(name.toLowerCase());
+}
+
 /** The headings in Markdown source: `# …`, underlined ones and `<h1>…</h1>`. */
 export function sourceHeadings(md: string): SourceHeading[] {
   const found: SourceHeading[] = [];

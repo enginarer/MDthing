@@ -1,6 +1,7 @@
 // One open document: its editor (rich text and source view), where it came
 // from, and whether it has unsaved changes. Each tab owns one.
 import { Crepe } from "@milkdown/crepe";
+import { editorViewCtx } from "@milkdown/kit/core";
 import * as host from "./host";
 import { type Heading, headingText, measureOffsets, sourceHeadings } from "./headings";
 import { htmlTagPairs, htmlView } from "./htmlView";
@@ -211,6 +212,40 @@ export class Doc {
   scrollToHeading(index: number) {
     const top = this.headingTops()[index];
     if (top !== undefined && Math.abs(this.scroller.scrollTop - top) > 1) this.scroller.scrollTop = top;
+  }
+
+  /**
+   * The address of a link in the editor, as written. On the page itself the
+   * editor blanks the ones a browser shouldn't follow, such as `C:\…`.
+   */
+  linkAddress(link: Element): string {
+    const shown = link.getAttribute("href") ?? "";
+    if (!this.crepe || link.closest(".md-html")) return shown;
+    const view = this.crepe.editor.ctx.get(editorViewCtx);
+    const node = view.state.doc.nodeAt(view.posAtDOM(link, 0));
+    return (node?.marks.find((m) => m.type.name === "link")?.attrs.href as string | undefined) ?? shown;
+  }
+
+  /** Scroll to an HTML anchor (`<a name="…">` or `id="…"`), if there is one. */
+  goToAnchor(name: string): boolean {
+    if (this.mode === "source") return false;
+    const id = CSS.escape(name);
+    const html = [...this.editorEl.querySelectorAll<HTMLElement>(".md-html")];
+    // A tag that shows nothing by itself is only there as text.
+    const tag = (el: Element) => /\b(?:id|name)\s*=\s*["']?([^"'\s>]+)/i.exec(el.textContent!)?.[1];
+    const el =
+      html.map((h) => h.querySelector(`[id="${id}"], [name="${id}"]`)).find(Boolean) ??
+      html.find((h) => h.classList.contains("md-html-tag") && tag(h) === name);
+    if (!el) return false;
+    // (A paired tag is hidden: go to the text around it.)
+    const at = el.getClientRects().length ? el : el.closest("p, li, td, th") ?? el;
+    const bar = this.editorEl.querySelector<HTMLElement>(".milkdown-top-bar")?.offsetHeight ?? 0;
+    this.editorEl.scrollTop += at.getBoundingClientRect().top - this.editorEl.getBoundingClientRect().top - bar - 16;
+    return true;
+  }
+
+  scrollToTop() {
+    this.scroller.scrollTop = 0;
   }
 
   /** Scroll to a heading and put the cursor in it. */

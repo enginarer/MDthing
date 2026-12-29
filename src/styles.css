@@ -339,6 +339,9 @@ li[aria-expanded] > .outline-row > .outline-fold:hover { background: color-mix(i
   z-index: 10;
 }
 
+/* Ctrl (Cmd) is down: clicking a link follows it. */
+body.follow-links .ProseMirror a[href] { cursor: pointer; }
+
 /* Where there's less room, tighten the formatting bar to keep it on one row. */
 @container doc (max-width: 880px) {
   #main .milkdown-top-bar .top-bar-item { margin: 6px 1px; }
