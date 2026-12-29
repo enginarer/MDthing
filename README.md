@@ -18,8 +18,9 @@ MDthing is built on [Tauri 2](https://tauri.app), which uses the operating syste
 - **Open Recent** lists the last five documents you opened or saved, files and web addresses alike, so you can get back to them in one click.
 - **Export as PDF** (`Ctrl+Shift+E`) saves the document as it looks in the editor: headings, lists, tables, highlighted code, math, images and HTML, without the toolbars, always on a white page. Long code lines wrap instead of being cut off. On Windows it writes the PDF directly (A4, or US Letter where that's the norm); on macOS and Linux it opens the print dialog, where you choose Save as PDF.
 - **Images** with relative paths display from the document's folder (or website).
-- **Menus:** File (New, Open, Open URL, Open Recent, Save, Save As, Export as PDF, Close Tab, Exit), View (Outline, Split View, Markdown Source, Next and Previous Tab) and Help (About MDthing). On Windows and Linux the menu bar is drawn in the app's own colors and works like a native one (`Alt+F`, `Alt+V`, `Alt+H`, arrow keys, `Esc`); on macOS it's the system menu bar.
+- **Menus:** File (New, Open, Open URL, Open Recent, Save, Save As, Export as PDF, Close Tab, Exit), View (Outline, Split View, Markdown Source, Next and Previous Tab) and Help (Check for Updates, About MDthing). On Windows and Linux the menu bar is drawn in the app's own colors and works like a native one (`Alt+F`, `Alt+V`, `Alt+H`, arrow keys, `Esc`); on macOS it's the system menu bar.
 - **One seamless top bar:** the title row and formatting toolbar share one surface, and on Windows 11 the window's title bar is colored to match, in light and dark mode.
+- **Updates itself:** once a day MDthing asks GitHub whether there's a new version, shows its release notes, and downloads and installs it if you say so. Then it opens again with the same files. You can skip a version, turn the daily check off in that window, or look yourself with **Help → Check for Updates**. Nothing about you or your documents is sent.
 - **Safe saving:** files are written to a temporary file and then swapped in, so a failed save can't damage the original. MDthing asks before discarding unsaved changes.
 - **Light and dark** themes that follow the OS.
 
@@ -46,7 +47,7 @@ Use `Cmd` instead of `Ctrl` on macOS (except `Ctrl+Tab`).
 
 ## Install
 
-Build the installer for your platform as described below (prebuilt installers will be published on the [Releases page](https://github.com/enginarer/MDthing/releases)). On Windows the installer sets MDthing up for the current user, with no admin prompt, and registers it for `.md`, `.markdown`, `.mdown` and `.mkd` files.
+Download the installer for your system from the [Releases page](https://github.com/enginarer/MDthing/releases), or build it as described below. From version 0.7.0 on, MDthing keeps itself up to date. On Windows the installer sets MDthing up for the current user, with no admin prompt, and registers it for `.md`, `.markdown`, `.mdown` and `.mkd` files.
 
 To make MDthing the **default** app for Markdown files:
 
@@ -83,11 +84,17 @@ npm run tauri build
 
 Installers are written to `src-tauri/target/release/bundle/`: `.msi` and `.exe` on Windows, `.dmg` and `.app` on macOS, `.deb`, `.rpm` and `.AppImage` on Linux.
 
+### Releasing
+
+Pushing a tag such as `v1.2.3` builds the installers for every system and attaches them to a draft release (see [`.github/workflows/release.yml`](.github/workflows/release.yml)). Before publishing it, write what's new above the "Downloads" heading: installed copies show that text when they offer the update. They find the update once the release is published.
+
+Updates are signed. The public key is `plugins.updater.pubkey` in `src-tauri/tauri.conf.json`; the private key and its password are the repository secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. Keep a backup of both: without them, installed copies can't be updated any more. A fork needs its own key (`npm run tauri signer generate -- -w mdthing.key`) and its own `endpoints` address.
 
 ## Security
 
 - HTML inside Markdown is sanitized with [DOMPurify](https://github.com/cure53/DOMPurify), following GitHub's rules: scripts, event handlers, styles, forms and embedded frames are removed, and links inside HTML don't navigate the app window.
 - Open URL downloads in the Rust backend over HTTPS (rustls), accepts only `http://` and `https://` addresses, refuses web pages that aren't Markdown, and stops at 10 MB or 30 seconds.
+- Updates come from this repository's releases over HTTPS, and are only installed if they're signed with the author's key for the version they claim to be.
 - Each window only gets the Tauri permissions it needs (see [`src-tauri/capabilities/`](src-tauri/capabilities)).
 
 ## Project layout
@@ -105,6 +112,7 @@ src/menubar.ts          the in-window menu bar (Windows and Linux)
 src/urlDialog.ts        the Open URL dialog and raw-link conversion
 src/recent.ts           the Open Recent list
 src/links.ts            following links
+src/update.ts           the update check and its window
 src/htmlView.ts         rendering, sanitizing and editing HTML inside Markdown
 src/styles.css          app styling
 src/appInfo.ts          author and repository link for the About window
@@ -114,6 +122,7 @@ src-tauri/src/lib.rs    backend entry: file reading and writing, launch argument
 src-tauri/src/menu.rs   the macOS menu bar and the About window
 src-tauri/src/links.rs  where links lead, and what is safe to open
 src-tauri/src/fetch.rs  downloads for Open URL
+src-tauri/src/update.rs  finding, downloading and installing updates
 src-tauri/src/pdf.rs    Export as PDF on Windows
 src-tauri/src/titlebar.rs  Windows 11 title bar color
 src-tauri/tauri.conf.json  app settings, window, file associations, installer

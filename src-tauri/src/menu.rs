@@ -22,7 +22,7 @@ mod macos {
 
     /// Menu items the editor page handles; their ids are sent to it as-is.
     const PAGE_COMMANDS: &[&str] = &["new", "open", "openUrl", "save", "saveAs", "exportPdf", "clearRecent",
-        "closeTab", "toggleOutline", "toggleSource", "toggleSplit", "nextTab", "prevTab"];
+        "closeTab", "toggleOutline", "toggleSource", "toggleSplit", "nextTab", "prevTab", "checkUpdates"];
 
     /// File > Open Recent, refilled whenever the page's list changes.
     struct RecentMenu<R: Runtime>(Submenu<R>);
@@ -53,10 +53,12 @@ mod macos {
             MenuItemBuilder::new(text).id(id).accelerator(accel).build(app)
         };
         let about = MenuItemBuilder::new("About MDthing").id("about").build(app)?;
+        let updates = MenuItemBuilder::new("Check for Updates…").id("checkUpdates").build(app)?;
         let quit = item("exit", "Quit MDthing", "Cmd+Q")?;
         // The first menu is the app menu.
         let app_menu = SubmenuBuilder::new(app, "MDthing")
             .item(&about)
+            .item(&updates)
             .separator()
             .services()
             .separator()

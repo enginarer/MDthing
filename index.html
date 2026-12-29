@@ -42,6 +42,7 @@
         <div class="menu">
           <button class="menu-title" role="menuitem" aria-haspopup="menu" aria-expanded="false" data-key="h"><u>H</u>elp</button>
           <div class="menu-list" role="menu" aria-label="Help">
+            <button role="menuitem" data-cmd="checkUpdates" data-key="c"><span><u>C</u>heck for Updates…</span></button>
             <button role="menuitem" data-cmd="about" data-key="a"><span><u>A</u>bout MDthing</span></button>
           </div>
         </div>
@@ -67,12 +68,25 @@
         <input id="urlInput" type="text" inputmode="url" autocomplete="off" spellcheck="false"
                placeholder="https://example.com/README.md" />
         <p class="hint">Links to a file's page on GitHub, GitLab, Bitbucket or Gist work too.</p>
-        <p id="urlError" role="alert"></p>
+        <p id="urlError" class="error" role="alert"></p>
         <div class="actions">
           <button type="button" id="urlCancel">Cancel</button>
           <button type="submit" id="urlOpen" class="primary">Open</button>
         </div>
       </form>
+    </dialog>
+    <dialog id="updateDialog" aria-labelledby="updateTitle" tabindex="-1">
+      <h2 id="updateTitle"></h2>
+      <p id="updateText" aria-live="polite"></p>
+      <div id="updateNotes" tabindex="0" aria-label="Release notes"></div>
+      <progress id="updateProgress" aria-label="Download"></progress>
+      <p id="updateError" class="error" role="alert"></p>
+      <label class="check"><input type="checkbox" id="updateAuto" /> Check for updates automatically</label>
+      <div class="actions">
+        <button type="button" id="updateSkip">Skip This Version</button>
+        <button type="button" id="updateLater">Later</button>
+        <button type="button" id="updateInstall" class="primary">Install and Restart</button>
+      </div>
     </dialog>
     <footer id="statusbar">
       <span id="path"></span>

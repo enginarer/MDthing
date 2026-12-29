@@ -8,6 +8,7 @@ import { setupMenubar } from "./menubar";
 import { setupLinks } from "./links";
 import { Outline } from "./outline";
 import * as recent from "./recent";
+import { setupUpdates } from "./update";
 import { askForUrl } from "./urlDialog";
 import { Workspace } from "./workspace";
 
@@ -199,6 +200,24 @@ async function canExit(): Promise<boolean> {
   );
 }
 
+// After an update the app opens the same files again.
+const REOPEN_KEY = "mdthing.reopen";
+const updates = setupUpdates({
+  canExit,
+  restarting(yes) {
+    if (!yes) return localStorage.removeItem(REOPEN_KEY);
+    const others = ws.docs.filter((d) => d !== ws.active);
+    const entries = [...others, ws.active].map((d) => d.entry).filter(Boolean);
+    localStorage.setItem(REOPEN_KEY, JSON.stringify(entries));
+  },
+});
+
+function reopen() {
+  const entries: string[] = JSON.parse(localStorage.getItem(REOPEN_KEY) ?? "[]");
+  localStorage.removeItem(REOPEN_KEY);
+  for (const entry of entries) openInTurn(entry);
+}
+
 /** File > Export as PDF: the document as it looks, without the app around it. */
 async function exportPdf() {
   const doc = ws.active;
@@ -253,6 +272,7 @@ const commands: Record<string, () => unknown> = {
   },
   nextTab: () => ws.step(1),
   prevTab: () => ws.step(-1),
+  checkUpdates: updates.check,
   about: host.showAbout,
   exit: host.closeWindow,
   clearRecent: recent.clearRecent,
@@ -371,6 +391,7 @@ async function start() {
     for (const path of await host.takePendingFiles()) openInTurn(path);
   };
   await host.onFilesOpened(openPending, (paths) => paths.forEach((p) => openInTurn(p)));
+  reopen();
   await openPending();
   await opening;
   ws.active.focus();

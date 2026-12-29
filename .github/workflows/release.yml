@@ -3,6 +3,11 @@
 #
 # Run it from the Actions tab ("Release" → "Run workflow"), or by pushing a
 # tag such as v0.1.0. The version comes from src-tauri/tauri.conf.json.
+#
+# Installed copies update themselves from latest.json, attached to the newest
+# published release, and show the text above "## Downloads" as release notes.
+# That needs the repository secrets TAURI_SIGNING_PRIVATE_KEY and
+# TAURI_SIGNING_PRIVATE_KEY_PASSWORD (see README, "Releasing").
 
 name: Release
 
@@ -66,10 +71,32 @@ jobs:
 
       - run: npm ci
 
+      # Only here, so building from source doesn't need the signing key.
+      - name: Turn on signed updates
+        shell: bash
+        env:
+          KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "::error::The repository secret TAURI_SIGNING_PRIVATE_KEY is missing."
+            exit 1
+          fi
+          node -e '
+            const fs = require("fs"), file = "src-tauri/tauri.conf.json";
+            const config = JSON.parse(fs.readFileSync(file, "utf8"));
+            if (!config.plugins.updater.pubkey) throw new Error("plugins.updater.pubkey is empty");
+            config.bundle.createUpdaterArtifacts = true;
+            fs.writeFileSync(file, JSON.stringify(config, null, 2));
+          '
+
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
+          includeUpdaterJson: true
+          updaterJsonPreferNsis: true
           tagName: v__VERSION__
           releaseName: MDthing v__VERSION__
           releaseDraft: true
@@ -94,3 +121,23 @@ jobs:
             - **Windows:** if SmartScreen says "Windows protected your PC", click **More info → Run anyway**.
             - **macOS:** open the `.dmg` and drag MDthing to Applications. The first time, right-click (Control-click) MDthing → **Open**, then **Open** again. If macOS says the app is damaged, run `xattr -cr /Applications/MDthing.app` in Terminal.
             - **Linux AppImage:** make it executable (`chmod +x`) and run it.
+
+  # The builds each add their part to latest.json. Two at the same moment
+  # could lose one, and that system would never hear about the update.
+  check:
+    name: Check the update file
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version=$(jq -r .version src-tauri/tauri.conf.json)
+          gh release download "v$version" --pattern latest.json
+          jq . latest.json
+          jq -e --arg v "$version" '
+            .version == $v and
+            ((["windows-x86_64", "windows-x86_64-nsis", "windows-x86_64-msi", "darwin-aarch64", "darwin-x86_64",
+               "linux-x86_64", "linux-x86_64-deb", "linux-x86_64-rpm"] - (.platforms | keys)) == [])
+          ' latest.json || { echo "::error::latest.json is incomplete: re-run the build jobs of the missing systems."; exit 1; }

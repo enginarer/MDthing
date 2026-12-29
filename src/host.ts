@@ -1,7 +1,8 @@
 // Everything that touches the OS goes through here. Inside Tauri it uses the
 // native APIs; in a plain browser (handy for `npm run dev`) it falls back to
 // file inputs and downloads so the editor can still be tried out.
-import { convertFileSrc, invoke, isTauri } from "@tauri-apps/api/core";
+import { getVersion } from "@tauri-apps/api/app";
+import { Channel, convertFileSrc, invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -124,6 +125,30 @@ export async function onFilesOpened(pending: () => void, dropped: (paths: string
   await getCurrentWebview().onDragDropEvent((e) => {
     if (e.payload.type === "drop") dropped(e.payload.paths.filter(isMarkdown));
   });
+}
+
+export interface AvailableUpdate {
+  version: string;
+  current: string;
+  /** What each release since then says, newest first, as Markdown. */
+  notes: { version: string; text: string }[];
+}
+
+export const appVersion = () => (native ? getVersion() : Promise.resolve("dev"));
+
+export async function checkUpdate(): Promise<AvailableUpdate | null> {
+  if (!native) throw new Error("Updates only work in the app.");
+  return invoke("check_update");
+}
+
+export async function downloadUpdate(onProgress: (done: number, total: number | null) => void): Promise<void> {
+  const progress = new Channel<{ done: number; total: number | null }>((p) => onProgress(p.done, p.total));
+  await invoke("download_update", { progress });
+}
+
+/** Install the downloaded update. The app restarts, so this doesn't return. */
+export async function installUpdate(): Promise<void> {
+  await invoke("install_update");
 }
 
 export async function showAbout(): Promise<void> {

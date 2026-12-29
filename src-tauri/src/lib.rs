@@ -5,6 +5,7 @@ mod menu;
 mod pdf;
 #[cfg(windows)]
 mod titlebar;
+mod update;
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -140,6 +141,8 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         // The page handles link clicks itself (links.rs), not the plugin.
         .plugin(tauri_plugin_opener::Builder::new().open_js_links_on_click(false).build())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(update::Found::default())
         .manage(PendingFiles(Mutex::new(initial)))
         .setup(|_app| {
             // macOS has a native, app-wide menu bar. Elsewhere the page
@@ -164,7 +167,10 @@ pub fn run() {
             follow_file,
             follow_address,
             set_recent_menu,
-            export_pdf
+            export_pdf,
+            update::check_update,
+            update::download_update,
+            update::install_update
         ])
         .build(tauri::generate_context!())
         .expect("error while running MDthing")

@@ -27,20 +27,7 @@ pub fn fetch(url: &str) -> Result<Fetched, String> {
         return Err("Only http:// and https:// addresses can be opened.".into());
     }
 
-    // ring has no post-quantum key exchange (hence the deprecation), which is
-    // fine for fetching public documents and keeps the build toolchain-free.
-    #[allow(deprecated)]
-    let tls = TlsConfig::builder()
-        .unversioned_rustls_crypto_provider(Arc::new(rustls::crypto::ring::default_provider()))
-        .build();
-    let agent: Agent = Agent::config_builder()
-        .timeout_global(Some(Duration::from_secs(30)))
-        .user_agent(concat!("MDthing/", env!("CARGO_PKG_VERSION")))
-        .tls_config(tls)
-        .build()
-        .into();
-
-    let mut response = agent
+    let mut response = agent(Duration::from_secs(30))
         .get(url)
         .header("Accept", "text/markdown, text/plain;q=0.9, */*;q=0.5")
         .call()
@@ -66,6 +53,22 @@ pub fn fetch(url: &str) -> Result<Fetched, String> {
         .read_to_string()
         .map_err(describe)?;
     Ok(Fetched { url: final_url, text })
+}
+
+/// An HTTP client that gives up after `timeout`.
+pub fn agent(timeout: Duration) -> Agent {
+    // ring has no post-quantum key exchange (hence the deprecation), which is
+    // fine for fetching public documents and keeps the build toolchain-free.
+    #[allow(deprecated)]
+    let tls = TlsConfig::builder()
+        .unversioned_rustls_crypto_provider(Arc::new(rustls::crypto::ring::default_provider()))
+        .build();
+    Agent::config_builder()
+        .timeout_global(Some(timeout))
+        .user_agent(concat!("MDthing/", env!("CARGO_PKG_VERSION")))
+        .tls_config(tls)
+        .build()
+        .into()
 }
 
 /// Turn a download error into a sentence for the user.
